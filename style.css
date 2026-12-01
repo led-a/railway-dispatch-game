@@ -787,3 +787,6 @@ h3 {
 .grid-dot {
   pointer-events: none;
 }
+.result-title.game-over {
+  color: var(--danger);
+}
