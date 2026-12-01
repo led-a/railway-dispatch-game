@@ -271,43 +271,53 @@ export function validateLayout(state, stage) {
 export function applySampleLayout(state, stage) {
   const path = [
     "2,3",
-    "2,2",
-    "2,1",
-    "3,1",
-    "4,1",
-    "5,1",
-    "6,1",
-    "7,1",
-    "8,1",
-    "8,2",
+    "3,2",
+    "4,2",
+    "5,2",
+    "6,2",
+    "7,2",
     "8,3"
   ];
+
   const sampleEdges = [];
+
   for (let i = 0; i < path.length - 1; i++) {
     sampleEdges.push(edgeKey(path[i], path[i + 1]));
   }
-  const missingEdges = sampleEdges.filter(edge => !state.edges.includes(edge));
+
+  const missingEdges = sampleEdges.filter(
+    edge => !state.edges.includes(edge)
+  );
+
   if (state.addedEdges.length + missingEdges.length > stage.limits.trackSegments) {
     return {
       ok: false,
       message: "現在の線路配置では見本を追加線路の上限内に配置できません。"
     };
   }
+
   const simulatedState = {
     ...state,
     edges: [...state.edges, ...missingEdges]
   };
+
   if (getSwitchNodes(simulatedState).length > stage.limits.turnouts) {
-    return { ok: false, message: "見本を配置すると分岐器の上限を超えます。" };
+    return {
+      ok: false,
+      message: "見本を配置すると分岐器の上限を超えます。"
+    };
   }
+
   state.edges.push(...missingEdges);
   state.addedEdges.push(...missingEdges);
   syncSwitches(state);
+
   if (state.switches["8,3"]) {
     state.switches["8,3"] = "branch";
   }
+
   return {
     ok: true,
-    message: "見本の待避線を配置しました。信号機も設置できます。"
+    message: "斜め分岐器を使った待避線を配置しました。"
   };
 }
