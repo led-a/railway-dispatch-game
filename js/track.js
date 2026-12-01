@@ -50,25 +50,54 @@ export function addTrackPath(state, a, b, stage) {
   }
   const first = parseNode(a);
   const second = parseNode(b);
-  if (first.x !== second.x && first.y !== second.y) {
+  const dx = second.x - first.x;
+  const dy = second.y - first.y;
+  const isHorizontal = dy === 0 && dx !== 0;
+  const isVertical = dx === 0 && dy !== 0;
+  const isDiagonalBranch = Math.abs(dx) === 1 && Math.abs(dy) === 1;
+  if (!isHorizontal && !isVertical && !isDiagonalBranch) {
     return {
       ok: false,
-      message: "同じ横列または縦列にある地点を選択してください。"
+      message: "通常線路は縦・横に、分岐器は本線から斜め1区間で敷設してください。"
     };
   }
-  const distance = Math.abs(first.x - second.x) + Math.abs(first.y - second.y);
-  const dx = Math.sign(second.x - first.x);
-  const dy = Math.sign(second.y - first.y);
-  const nodes = [];
-  for (let i = 0; i <= distance; i++) {
-    nodes.push(nodeId(first.x + dx * i, first.y + dy * i));
+  let nodes = [];
+  if (isDiagonalBranch) {
+    const baseNodes = new Set();
+    for (const edge of state.edges) {
+      if (state.addedEdges.includes(edge)) continue;
+      const [from, to] = edge.split("|");
+      baseNodes.add(from);
+      baseNodes.add(to);
+    }
+    const baseNode = [a, b].find(node => baseNodes.has(node));
+    const branchNode = baseNode === a ? b : a;
+    if (
+      !baseNode ||
+      baseNodes.has(branchNode) ||
+      getDegree(state, baseNode) !== 2 ||
+      getDegree(state, branchNode) > 1
+    ) {
+      return {
+        ok: false,
+        message: "斜め線路は、本線の途中と分岐側の線路端を接続してください。"
+      };
+    }
+    nodes = [a, b];
+  } else {
+    const distance = Math.abs(dx) + Math.abs(dy);
+    const stepX = Math.sign(dx);
+    const stepY = Math.sign(dy);
+    for (let i = 0; i <= distance; i++) {
+      nodes.push(
+        nodeId(first.x + stepX * i, first.y + stepY * i)
+      );
+    }
   }
   const newEdges = [];
   for (let i = 0; i < nodes.length - 1; i++) {
     const edge = edgeKey(nodes[i], nodes[i + 1]);
-    if (!state.edges.includes(edge)) {
-      newEdges.push(edge);
-    }
+    if (!state.edges.includes(edge)) newEdges.push(edge);
   }
   if (newEdges.length === 0) {
     return { ok: false, message: "選択した区間には既に線路があります。" };
@@ -95,11 +124,23 @@ export function addTrackPath(state, a, b, stage) {
     ...state,
     edges: [...state.edges, ...newEdges]
   };
+  const existingSwitches = new Set(getSwitchNodes(state));
   for (const node of nodes) {
-    if (getDegree(simulatedState, node) > 3) {
+    const degree = getDegree(simulatedState, node);
+    if (degree > 3) {
       return {
         ok: false,
         message: "1地点に接続できる線路は3方向までです。"
+      };
+    }
+    if (
+      degree === 3 &&
+      !existingSwitches.has(node) &&
+      !(isDiagonalBranch && node === a || isDiagonalBranch && node === b)
+    ) {
+      return {
+        ok: false,
+        message: "分岐器を作る接続は斜めにしてください。"
       };
     }
   }
