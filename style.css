@@ -778,3 +778,12 @@ h3 {
     transition-duration: 0.01ms !important;
   }
 }
+.grid-hit-target {
+  fill: transparent;
+  stroke: transparent;
+  pointer-events: all;
+  cursor: pointer;
+}
+.grid-dot {
+  pointer-events: none;
+}
