@@ -1,1 +1,148 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#101827">
+  <title>Railway Dispatcher</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div class="app">
+    <header class="topbar">
+      <div class="brand">
+        <span class="brand-icon">🚦</span>
+        <div>
+          <div class="brand-title">Railway Dispatcher</div>
+          <div class="brand-subtitle">鉄道運行シミュレーター</div>
+        </div>
+      </div>
+      <div class="topbar-actions">
+        <span id="phaseName" class="phase-badge">建設フェーズ</span>
+        <button id="resetButton" class="button button-small button-muted">リセット</button>
+      </div>
+    </header>
 
+    <main class="main-layout">
+      <section class="board-card">
+        <div class="section-heading">
+          <div>
+            <div class="eyebrow" id="stageNumber">STAGE 01</div>
+            <h1 id="stageTitle">交換設備を建設せよ</h1>
+            <p id="stageDescription">単線区間に列車交換用の設備を建設しよう。</p>
+          </div>
+        </div>
+
+        <div class="board-wrapper">
+          <svg id="trackBoard" viewBox="0 0 600 420" role="img" aria-label="線路配置図"></svg>
+        </div>
+
+        <div class="legend">
+          <span><i class="legend-line"></i>既設線路</span>
+          <span><i class="legend-line legend-added"></i>追加線路</span>
+          <span><i class="legend-dot legend-red"></i>停止信号</span>
+          <span><i class="legend-dot legend-green"></i>進行信号</span>
+        </div>
+
+        <div id="message" class="message" role="status">線路を敷設するには、隣り合う2つの点を順番にタップしてください。</div>
+      </section>
+
+      <aside class="control-column">
+        <section id="buildPanel" class="control-card">
+          <div class="card-heading">
+            <div>
+              <div class="eyebrow">CONSTRUCTION</div>
+              <h2>建設メニュー</h2>
+            </div>
+          </div>
+
+          <div class="tool-list">
+            <button class="tool-button active" data-tool="track">
+              <span class="tool-icon">╱</span>
+              <span>
+                <strong>線路を敷設</strong>
+                <small>2点を選択して線路を追加</small>
+              </span>
+            </button>
+            <button class="tool-button" data-tool="signal">
+              <span class="tool-icon">🚦</span>
+              <span>
+                <strong>信号機を設置</strong>
+                <small>線路をタップして設置</small>
+              </span>
+            </button>
+            <button class="tool-button" data-tool="erase">
+              <span class="tool-icon">⌫</span>
+              <span>
+                <strong>撤去</strong>
+                <small>追加した線路や信号機を削除</small>
+              </span>
+            </button>
+          </div>
+
+          <div class="selected-info">
+            <span>線路敷設の選択地点</span>
+            <strong id="selectedNodeLabel">未選択</strong>
+          </div>
+
+          <div id="buildStats" class="stats-grid"></div>
+
+          <div class="stage-rules">
+            <h3>ステージ条件</h3>
+            <ul>
+              <li>追加線路は10区間まで</li>
+              <li>分岐器は2か所まで</li>
+              <li>信号機は4基まで</li>
+              <li>信号機を2基以上設置する</li>
+            </ul>
+          </div>
+
+          <button id="sampleLayoutButton" class="button button-secondary button-full">見本の配線を配置</button>
+          <button id="finishBuildButton" class="button button-primary button-full">建設完了・運行開始へ</button>
+        </section>
+
+        <section id="operationPanel" class="control-card" hidden>
+          <div class="card-heading">
+            <div>
+              <div class="eyebrow">OPERATION</div>
+              <h2>運行指令</h2>
+            </div>
+            <span class="live-badge">LIVE</span>
+          </div>
+
+          <p class="panel-description">分岐器と信号機を操作して、2本の列車を安全に運行させよう。</p>
+
+          <h3 class="subheading">分岐器操作</h3>
+          <div id="switchControls" class="operation-controls"></div>
+
+          <h3 class="subheading">信号機操作</h3>
+          <div id="signalControls" class="operation-controls"></div>
+
+          <div class="operation-buttons">
+            <button id="runButton" class="button button-primary">▶ 運行開始</button>
+            <button id="stepButton" class="button button-secondary">1ステップ進める</button>
+          </div>
+
+          <div id="trainStatus" class="train-status"></div>
+          <div id="operationStats" class="operation-stats"></div>
+        </section>
+
+        <section id="resultPanel" class="control-card result-card" hidden>
+          <div class="eyebrow">RESULT</div>
+          <h2>運行結果</h2>
+          <div id="resultSummary"></div>
+          <div id="resultMetrics" class="result-metrics"></div>
+          <button id="resultRestartButton" class="button button-primary button-full">もう一度プレイ</button>
+        </section>
+      </aside>
+    </main>
+
+    <footer class="footer">
+      <span>Railway Dispatcher</span>
+      <span>STAGE 01 : PASSING LOOP</span>
+    </footer>
+  </div>
+
+  <script type="module" src="js/main.js"></script>
+</body>
+</html>
