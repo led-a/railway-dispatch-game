@@ -318,6 +318,6 @@ export function applySampleLayout(state, stage) {
 
   return {
     ok: true,
-    message: "斜め分岐器を使った待避線を配置しました。"
+    message: "見本を配置しました。"
   };
 }
