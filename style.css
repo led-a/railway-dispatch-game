@@ -790,3 +790,6 @@ h3 {
 .result-title.game-over {
   color: var(--danger);
 }
+.train-marker.train-c circle {
+  fill: #8364a6;
+}
