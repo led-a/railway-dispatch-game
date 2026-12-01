@@ -232,37 +232,21 @@ function findPathUsingAddedEdges(state, start, goal) {
 }
 export function validateLayout(state, stage) {
   const errors = [];
+
   if (state.addedEdges.length > stage.limits.trackSegments) {
     errors.push("追加線路の上限を超えています。");
   }
+
   const turnoutNodes = getSwitchNodes(state);
+
   if (turnoutNodes.length > stage.limits.turnouts) {
     errors.push(`分岐器は${stage.limits.turnouts}か所までです。`);
   }
-  const baseNodes = new Set();
-  const addedEdgeSet = new Set(state.addedEdges);
-  for (const edge of state.edges) {
-    if (addedEdgeSet.has(edge)) continue;
-    const [a, b] = edge.split("|");
-    baseNodes.add(a);
-    baseNodes.add(b);
-  }
-  const junctionsOnMainLine = turnoutNodes.filter(node => baseNodes.has(node));
-  let hasPassingLoop = false;
-  for (let i = 0; i < junctionsOnMainLine.length && !hasPassingLoop; i++) {
-    for (let j = i + 1; j < junctionsOnMainLine.length; j++) {
-      if (findPathUsingAddedEdges(state, junctionsOnMainLine[i], junctionsOnMainLine[j])) {
-        hasPassingLoop = true;
-        break;
-      }
-    }
-  }
-  if (!hasPassingLoop) {
-    errors.push("既設線路上の異なる2地点を結ぶ待避線を完成させてください。接続する場所は自由です。");
-  }
+
   if (state.signals.length > stage.limits.signals) {
     errors.push(`信号機は${stage.limits.signals}基までです。`);
   }
+
   return {
     ok: errors.length === 0,
     errors
