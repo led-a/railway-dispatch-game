@@ -8,11 +8,9 @@ export const STAGES = [
       trackSegments: 10,
       turnouts: 2,
       signals: 4
-    },
-    requiredSignals: 2
+    }
   }
 ];
-
 export function getStage(stageId) {
   const stage = STAGES.find(item => item.id === stageId);
   return stage ?? STAGES[0];
