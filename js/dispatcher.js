@@ -1,4 +1,9 @@
-import { getNeighbors, getSwitchNodes, edgeKey } from "./track.js";
+import {
+  getNeighbors,
+  getSwitchNodes,
+  edgeKey,
+  parseNode
+} from "./track.js";
 
 export function createTrains() {
   return [
@@ -42,24 +47,75 @@ function shortestDistance(state, start, goal) {
   return Infinity;
 }
 function getNextNode(state, train) {
-  const candidates = getNeighbors(state, train.position)
-    .filter(node => node !== train.previousPosition);
+  const neighbors = getNeighbors(state, train.position);
+
+  if (neighbors.length === 0) return null;
+
+  const current = parseNode(train.position);
+  const previous = train.previousPosition;
+
+  if (previous && getSwitchNodes(state).includes(train.position)) {
+    const branchNeighbors = neighbors.filter(node => {
+      const edge = edgeKey(train.position, node);
+      const point = parseNode(node);
+
+      return (
+        state.addedEdges.includes(edge) &&
+        Math.abs(point.x - current.x) === 1 &&
+        Math.abs(point.y - current.y) === 1
+      );
+    });
+
+    if (branchNeighbors.length === 1) {
+      const branchNode = branchNeighbors[0];
+      const branchPoint = parseNode(branchNode);
+      const branchDirection = Math.sign(branchPoint.x - current.x);
+
+      const mainNeighbors = neighbors.filter(
+        node => node !== branchNode
+      );
+
+      if (mainNeighbors.length === 2) {
+        if (previous === branchNode) {
+          const exit = mainNeighbors.find(node => {
+            const point = parseNode(node);
+            return Math.sign(point.x - current.x) === -branchDirection;
+          });
+
+          if (exit) return exit;
+        }
+
+        if (mainNeighbors.includes(previous)) {
+          const previousPoint = parseNode(previous);
+          const approachDirection = Math.sign(
+            current.x - previousPoint.x
+          );
+
+          if (
+            state.switches[train.position] === "branch" &&
+            approachDirection === branchDirection
+          ) {
+            return branchNode;
+          }
+
+          return mainNeighbors.find(node => node !== previous) ?? null;
+        }
+      }
+    }
+  }
+
+  const candidates = neighbors.filter(
+    node => node !== previous
+  );
+
   if (candidates.length === 0) return null;
-  const ranked = candidates
+
+  return candidates
     .map(node => ({
       node,
       distance: shortestDistance(state, node, train.target)
     }))
-    .sort((a, b) => a.distance - b.distance);
-  const isSwitch = getSwitchNodes(state).includes(train.position);
-  if (
-    isSwitch &&
-    state.switches[train.position] === "branch" &&
-    ranked.length >= 2
-  ) {
-    return ranked[1].node;
-  }
-  return ranked[0].node;
+    .sort((a, b) => a.distance - b.distance)[0].node;
 }
 export function tickTrains(state) {
   const plans = new Map();
