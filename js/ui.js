@@ -54,6 +54,17 @@ export function renderTrackBoard(state) {
       />
     `;
   }).join("");
+  const stationMiddle = state.stageId === 2
+    ? (() => {
+        const point = getPoint("4,3");
+        return `
+          <g>
+            <rect class="station-box" x="${point.x - 24}" y="${point.y - 36}" width="48" height="20" rx="5" />
+            <text class="station-label" x="${point.x}" y="${point.y - 22}">中駅</text>
+          </g>
+        `;
+      })()
+    : "";
   const connectedNodes = new Set();
   for (const edge of state.edges) {
     const [a, b] = edge.split("|");
@@ -92,6 +103,7 @@ export function renderTrackBoard(state) {
       <text class="station-label" x="${stationWest.x}" y="${stationWest.y - 22}">西駅</text>
       <rect class="station-box" x="${stationEast.x - 24}" y="${stationEast.y - 36}" width="48" height="20" rx="5" />
       <text class="station-label" x="${stationEast.x}" y="${stationEast.y - 22}">東駅</text>
+      ${stationMiddle}
     </g>
   `;
   const switchMarkers = getSwitchNodes(state).map(node => {
@@ -120,7 +132,10 @@ export function renderTrackBoard(state) {
   }).join("");
   const trainMarkers = state.trains.map(train => {
     const point = getPoint(train.position);
-    const trainClass = train.id === "A" ? "train-a" : "train-b";
+    const trainClass =
+      train.id === "A" ? "train-a" :
+      train.id === "B" ? "train-b" :
+  "train-c";
     return `
       <g class="train-marker ${trainClass}">
         <circle cx="${point.x}" cy="${point.y}" r="14" />
