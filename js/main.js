@@ -1,5 +1,5 @@
 import { createInitialState } from "./state.js";
-import { getStage } from "./stages.js";
+import { getStage, getNextStage } from "./stages.js";
 import {
   addTrackPath,
   addSignal,
@@ -18,7 +18,7 @@ import {
   renderTrainStatus
 } from "./ui.js";
 
-const stage = getStage(1);
+let stage = getStage(1);
 let state = createInitialState(stage);
 let timer = null;
 
@@ -45,7 +45,10 @@ const elements = {
   sampleLayoutButton: document.querySelector("#sampleLayoutButton"),
   stepButton: document.querySelector("#stepButton"),
   resetButton: document.querySelector("#resetButton"),
-  resultRestartButton: document.querySelector("#resultRestartButton")
+  resultRestartButton: document.querySelector("#resultRestartButton"),
+  stageRules: document.querySelector("#stageRules"),
+stageFooterLabel: document.querySelector("#stageFooterLabel"),
+nextStageButton: document.querySelector("#nextStageButton")
 };
 
 function setMessage(message, type = "") {
@@ -97,7 +100,7 @@ function renderResult() {
     <div class="result-description">
       ${gameOver
         ? result.reason
-        : "2本の列車が運行を完了しました。運行の安全性、定時性、設備の効率を評価します。"}
+        : `${state.trains.length}本の列車がすべて目的地に到着しました。運行の安全性、定時性、設備の効率を評価します。`}
     </div>
     <div class="result-title ${gameOver ? "game-over" : ""}">
       総合評価：${result.total}点
@@ -124,6 +127,17 @@ function render() {
   elements.stageNumber.textContent = `STAGE ${stage.number}`;
   elements.stageTitle.textContent = stage.name;
   elements.stageDescription.textContent = stage.description;
+  elements.stageRules.innerHTML = `
+    <li>追加線路は${stage.limits.trackSegments}区間まで</li>
+    <li>分岐器は${stage.limits.turnouts}か所まで</li>
+    <li>信号機は${stage.limits.signals}基まで</li>
+    <li>運行列車は${stage.trains.length}本</li>
+    <li>信号機の設置・操作は任意</li>
+  `;
+  elements.stageFooterLabel.textContent =
+    `STAGE ${stage.number} : ${stage.name}`;
+  elements.nextStageButton.hidden =
+    !getNextStage(stage.id) || Boolean(state.result?.gameOver);
   elements.trackBoard.innerHTML = renderTrackBoard(state);
   elements.buildPanel.hidden = state.phase !== "build";
   elements.operationPanel.hidden = state.phase !== "operation";
@@ -196,7 +210,7 @@ function finishConstruction() {
   state.phase = "operation";
   state.selectedNode = null;
   state.activeTool = null;
-  state.trains = createTrains();
+  state.trains = createTrains(stage);
   setMessage(
     "建設完了！分岐器と信号機を確認して、運行を開始してください。",
     "success"
@@ -317,6 +331,37 @@ function resetGame() {
   state = createInitialState(stage);
   render();
 }
+function replaySameLayout() {
+  if (state.phase !== "result") return;
+  stopTimer();
+  const savedEdges = [...state.edges];
+  const savedAddedEdges = [...state.addedEdges];
+  const savedSignals = state.signals.map(signal => ({
+    ...signal,
+    aspect: "red"
+  }));
+  state = createInitialState(stage);
+  state.edges = savedEdges;
+  state.addedEdges = savedAddedEdges;
+  state.signals = savedSignals;
+  state.switches = Object.fromEntries(
+    getSwitchNodes(state).map(node => [node, "main"])
+  );
+  state.phase = "operation";
+  state.activeTool = null;
+  state.trains = createTrains(stage);
+  state.message = "同じ配線で再挑戦できます。信号機と分岐器を確認してください。";
+  render();
+}
+function goToNextStage() {
+  if (state.phase !== "result" || state.result?.gameOver) return;
+  const nextStage = getNextStage(stage.id);
+  if (!nextStage) return;
+  stopTimer();
+  stage = nextStage;
+  state = createInitialState(stage);
+  render();
+}
 function setActiveTool(tool) {
   if (state.phase !== "build") return;
   const nextTool = state.activeTool === tool ? null : tool;
@@ -346,7 +391,8 @@ elements.sampleLayoutButton.addEventListener("click", addSampleLayout);
 elements.runButton.addEventListener("click", toggleRun);
 elements.stepButton.addEventListener("click", stepSimulation);
 elements.resetButton.addEventListener("click", resetGame);
-elements.resultRestartButton.addEventListener("click", resetGame);
+elements.resultRestartButton.addEventListener("click", replaySameLayout);
+elements.nextStageButton.addEventListener("click", goToNextStage);
 elements.switchControls.addEventListener("click", event => {
   const button = event.target.closest("[data-operation-switch]");
   if (button) toggleSwitch(button.dataset.operationSwitch);
