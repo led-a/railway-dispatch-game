@@ -87,13 +87,23 @@ function calculateResult() {
 function renderResult() {
   const result = state.result;
   if (!result) return;
+
+  const gameOver = result.gameOver;
+
   elements.resultSummary.innerHTML = `
-    <div class="result-title">全列車が目的地に到着！</div>
-    <div class="result-description">
-      2本の列車が運行を完了しました。運行の安全性、定時性、設備の効率を評価します。
+    <div class="result-title ${gameOver ? "game-over" : ""}">
+      ${gameOver ? "ゲームオーバー！" : "全列車が目的地に到着！"}
     </div>
-    <div class="result-title">総合評価：${result.total}点</div>
+    <div class="result-description">
+      ${gameOver
+        ? result.reason
+        : "2本の列車が運行を完了しました。運行の安全性、定時性、設備の効率を評価します。"}
+    </div>
+    <div class="result-title ${gameOver ? "game-over" : ""}">
+      総合評価：${result.total}点
+    </div>
   `;
+
   elements.resultMetrics.innerHTML = `
     <div class="result-metric"><span>安全性</span><strong>${result.safety}点</strong></div>
     <div class="result-metric"><span>定時性</span><strong>${result.punctuality}点</strong></div>
@@ -140,16 +150,24 @@ function stopTimer() {
   }
   state.running = false;
 }
-function finishOperation() {
+function finishOperation(gameOver = false, reason = "") {
   stopTimer();
-  state.result = calculateResult();
+  state.result = {
+    ...calculateResult(),
+    gameOver,
+    reason
+  };
   state.phase = "result";
-  state.message = "運行が完了しました。";
+  state.message = gameOver ? reason : "運行が完了しました。";
   render();
 }
 function stepSimulation() {
   if (state.phase !== "operation") return;
   const result = tickTrains(state);
+  if (result.gameOver) {
+    finishOperation(true, result.reason);
+    return;
+  }
   if (result.allArrived) {
     finishOperation();
     return;
