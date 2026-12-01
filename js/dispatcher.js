@@ -5,29 +5,17 @@ import {
   parseNode
 } from "./track.js";
 
-export function createTrains() {
-  return [
-    {
-      id: "A",
-      label: "列車A",
-      position: "0,3",
-      previousPosition: null,
-      target: "10,3",
-      status: "running",
-      motionState: "発車待ち",
-      steps: 0
-    },
-    {
-      id: "B",
-      label: "列車B",
-      position: "10,3",
-      previousPosition: null,
-      target: "0,3",
-      status: "running",
-      motionState: "発車待ち",
-      steps: 0
-    }
-  ];
+export function createTrains(stage) {
+  return stage.trains.map(train => ({
+    id: train.id,
+    label: train.label,
+    position: train.start,
+    previousPosition: null,
+    target: train.target,
+    status: "running",
+    motionState: "発車待ち",
+    steps: 0
+  }));
 }
 function shortestDistance(state, start, goal) {
   const queue = [{ node: start, distance: 0 }];
