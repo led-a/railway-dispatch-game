@@ -104,21 +104,26 @@ function getNextNode(state, train) {
       const branchDirection =
         Math.sign(parseNode(branchNode)[axis] - current[axis]);
 
-      // 分岐線側から進入した場合
       if (previous === branchNode) {
-        const previousPoint = parseNode(previous);
-        const movementDirection =
-          Math.sign(current[axis] - previousPoint[axis]);
-
-        const exit = mainNeighbors.find(node => {
-          const point = parseNode(node);
-          return Math.sign(point[axis] - current[axis]) === movementDirection;
-        });
-
-        return { node: exit ?? null };
+        if ((state.switches[train.position] ?? "main") !== "branch") {
+          return {
+            gameOver: true,
+            reason: `${train.label}が直進側に開いた分岐器へ分岐線側から進入し、脱線しました。`
+          };
+        }
+      
+        const exits = mainNeighbors
+          .map(node => ({
+            node,
+            distance: shortestDistance(state, node, train.target)
+          }))
+          .sort((a, b) => a.distance - b.distance);
+      
+        return {
+          node: exits[0]?.node ?? null
+        };
       }
 
-      // 本線側から進入した場合
       if (mainNeighbors.includes(previous)) {
         const previousPoint = parseNode(previous);
         const approachDirection =
@@ -164,10 +169,7 @@ function getNextNode(state, train) {
 }
 
 function getTurnoutEntryError(state, fromNode, toNode, train) {
-  if (
-    !getSwitchNodes(state).includes(toNode) ||
-    state.switches[toNode] !== "branch"
-  ) {
+  if (!getSwitchNodes(state).includes(toNode)) {
     return null;
   }
 
@@ -181,8 +183,18 @@ function getTurnoutEntryError(state, fromNode, toNode, train) {
     node => node !== branchNode
   );
 
-  // 分岐線側から入る場合は対象外
+  const setting = state.switches[toNode] ?? "main";
+
+  if (fromNode === branchNode) {
+    if (setting !== "branch") {
+      return `${train.label}が直進側に開いた分岐器へ分岐線側から進入し、脱線しました。`;
+    }
+
+    return null;
+  }
+
   if (!mainNeighbors.includes(fromNode)) return null;
+  if (setting !== "branch") return null;
 
   const axis = getTurnoutAxis(toNode, mainNeighbors);
   if (!axis) return null;
@@ -252,7 +264,6 @@ export function tickTrains(state) {
   const plans = new Map();
   let waitingCount = 0;
 
-  // 各列車の進路を決定
   for (const train of state.trains) {
     if (train.status !== "running") continue;
 
@@ -284,7 +295,6 @@ export function tickTrains(state) {
       continue;
     }
 
-    // 分岐器の不正な方向から進入していないか確認
     const turnoutError = getTurnoutEntryError(
       state,
       train.position,
@@ -305,9 +315,8 @@ export function tickTrains(state) {
     train.motionState = "走行中";
   }
 
-  // 列車同士の衝突判定
   const activeTrains = state.trains.filter(
-    train => train.status === "running"
+    train => train.status === "running" || train.status === "arrived"
   );
 
   for (let i = 0; i < activeTrains.length; i++) {
