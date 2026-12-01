@@ -89,12 +89,7 @@
 
           <div class="stage-rules">
             <h3>ステージ条件</h3>
-            <ul>
-              <li>追加線路は10区間まで</li>
-              <li>分岐器は2か所まで</li>
-              <li>信号機は4基まで</li>
-              <li>信号機の設置は任意</li>
-            </ul>
+            <ul id="stageRules"></ul>
           </div>
 
           <button id="sampleLayoutButton" class="button button-secondary button-full">見本の配線を配置</button>
@@ -132,14 +127,15 @@
           <h2>運行結果</h2>
           <div id="resultSummary"></div>
           <div id="resultMetrics" class="result-metrics"></div>
-          <button id="resultRestartButton" class="button button-primary button-full">もう一度プレイ</button>
+          <button id="resultRestartButton" class="button button-primary button-full">同じ配線でもう一度</button>
+          <button id="nextStageButton" class="button button-secondary button-full" hidden>次のステージへ</button>
         </section>
       </aside>
     </main>
 
     <footer class="footer">
       <span>Railway Dispatcher</span>
-      <span>STAGE 01 : PASSING LOOP</span>
+      <span id="stageFooterLabel">STAGE 01 : 交換設備を建設せよ</span>
     </footer>
   </div>
 
