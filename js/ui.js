@@ -135,7 +135,7 @@ export function renderTrackBoard(state) {
     const trainClass =
       train.id === "A" ? "train-a" :
       train.id === "B" ? "train-b" :
-  "train-c";
+      "train-c";
     return `
       <g class="train-marker ${trainClass}">
         <circle cx="${point.x}" cy="${point.y}" r="14" />
