@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="theme-color" content="#101827">
+  <meta name="theme-color" content="#f5f5f3">
   <title>Railway Dispatcher</title>
   <link rel="stylesheet" href="style.css">
 </head>
@@ -29,7 +29,7 @@
           <div>
             <div class="eyebrow" id="stageNumber">STAGE 01</div>
             <h1 id="stageTitle">交換設備を建設せよ</h1>
-            <p id="stageDescription">単線区間に列車交換用の設備を建設しよう。</p>
+            <p id="stageDescription">途切れた本線をつなぎ、列車交換用の線路を建設しよう。</p>
           </div>
         </div>
 
@@ -40,11 +40,14 @@
         <div class="legend">
           <span><i class="legend-line"></i>既設線路</span>
           <span><i class="legend-line legend-added"></i>追加線路</span>
+          <span><i class="legend-platform"></i>ホーム</span>
           <span><i class="legend-dot legend-red"></i>停止信号</span>
           <span><i class="legend-dot legend-green"></i>進行信号</span>
         </div>
 
-        <div id="message" class="message" role="status">同じ横列または縦列にある2点を順番にタップして線路を敷設してください。</div>
+        <div id="message" class="message" role="status">
+          線路を敷設して、途切れた区間をつなぎましょう。
+        </div>
       </section>
 
       <aside class="control-column">
@@ -61,9 +64,10 @@
               <span class="tool-icon">╱</span>
               <span>
                 <strong>線路を敷設</strong>
-                <small>同じ横列・縦列の2点を選択して線路を追加</small>
+                <small>2地点を選択して線路を追加</small>
               </span>
             </button>
+
             <button class="tool-button" data-tool="signal">
               <span class="tool-icon">🚦</span>
               <span>
@@ -71,6 +75,7 @@
                 <small>線路をタップして設置</small>
               </span>
             </button>
+
             <button class="tool-button" data-tool="erase">
               <span class="tool-icon">⌫</span>
               <span>
@@ -92,8 +97,12 @@
             <ul id="stageRules"></ul>
           </div>
 
-          <button id="sampleLayoutButton" class="button button-secondary button-full">見本の配線を配置</button>
-          <button id="finishBuildButton" class="button button-primary button-full">建設完了・運行開始へ</button>
+          <button id="sampleLayoutButton" class="button button-secondary button-full">
+            見本の配線を配置
+          </button>
+          <button id="finishBuildButton" class="button button-primary button-full">
+            建設完了・運行フェーズへ
+          </button>
         </section>
 
         <section id="operationPanel" class="control-card" hidden>
@@ -105,7 +114,9 @@
             <span class="live-badge">LIVE</span>
           </div>
 
-          <p class="panel-description">分岐器と信号機を操作して、2本の列車を安全に運行させよう。</p>
+          <p class="panel-description">
+            分岐器と信号機を操作して、列車を安全に運行させよう。
+          </p>
 
           <h3 class="subheading">分岐器操作</h3>
           <div id="switchControls" class="operation-controls"></div>
@@ -127,8 +138,12 @@
           <h2>運行結果</h2>
           <div id="resultSummary"></div>
           <div id="resultMetrics" class="result-metrics"></div>
-          <button id="resultRestartButton" class="button button-primary button-full">同じ配線でもう一度</button>
-          <button id="nextStageButton" class="button button-secondary button-full" hidden>次のステージへ</button>
+          <button id="resultRestartButton" class="button button-primary button-full">
+            同じ配線でもう一度
+          </button>
+          <button id="nextStageButton" class="button button-secondary button-full" hidden>
+            次のステージへ
+          </button>
         </section>
       </aside>
     </main>
