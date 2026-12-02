@@ -136,6 +136,7 @@ function getNextNode(state, train, stage) {
 
       if (axis && mainNeighbors.length === 2) {
         const setting = state.switches[currentNode] ?? "main";
+
         if (previousNode === branchNode) {
           if (setting === "main") {
             return {
@@ -157,6 +158,8 @@ function getNextNode(state, train, stage) {
         }
 
         if (mainNeighbors.includes(previousNode)) {
+          const forwardMain = mainNeighbors.find(node => node !== previousNode);
+
           const previousPoint = parseNode(previousNode);
           const currentPoint = parseNode(currentNode);
           const branchPoint = parseNode(branchNode);
@@ -169,50 +172,46 @@ function getNextNode(state, train, stage) {
             branchPoint[axis] - currentPoint[axis]
           );
 
-          const branchDistance = shortestDistance(
-            state,
-            branchNode,
-            target,
-            currentNode,
-            new Set(),
-            goalPlatformEdges
-          );
+          const mainAvailable = forwardMain !== undefined &&
+            Number.isFinite(shortestDistance(
+              state,
+              forwardMain,
+              target,
+              currentNode,
+              new Set(),
+              goalPlatformEdges
+            ));
 
-          const mainRoutes = mainNeighbors
-            .filter(node => node !== previousNode)
-            .map(node => ({
-              node,
-              distance: shortestDistance(
-                state,
-                node,
-                target,
-                currentNode,
-                new Set(),
-                goalPlatformEdges
-              )
-            }))
-            .filter(item => Number.isFinite(item.distance))
-            .sort((a, b) => a.distance - b.distance);
+          const branchAvailable = approachDirection === branchDirection &&
+            Number.isFinite(shortestDistance(
+              state,
+              branchNode,
+              target,
+              currentNode,
+              new Set(),
+              goalPlatformEdges
+            ));
 
-          const mainDistance = mainRoutes[0]?.distance ?? Infinity;
+          let requiredRoute = null;
 
-          const shouldUseBranch = branchDistance < mainDistance;
+          if (mainAvailable && branchAvailable) {
+            requiredRoute = setting;
+          } else if (mainAvailable) {
+            requiredRoute = "main";
+          } else if (branchAvailable) {
+            requiredRoute = "branch";
+          } else {
+            return noRouteResult();
+          }
 
-          if (shouldUseBranch) {
-            if (approachDirection !== branchDirection) {
-              return {
-                gameOver: true,
-                reason: `${train.label}が分岐器の不正な方向から進入し、脱線しました。`
-              };
-            }
+          if (requiredRoute !== setting) {
+            return {
+              gameOver: true,
+              reason: `${train.label}の進路と分岐器の設定が一致せず、脱線しました。`
+            };
+          }
 
-            if (setting !== "branch") {
-              return {
-                gameOver: true,
-                reason: `${train.label}が分岐側へ進入しようとしましたが、分岐器が直進側だったため脱線しました。`
-              };
-            }
-
+          if (requiredRoute === "branch") {
             if (
               blockedEdges.has(edgeKey(currentNode, branchNode)) ||
               !Number.isFinite(shortestDistance(
@@ -230,27 +229,16 @@ function getNextNode(state, train, stage) {
             return { node: branchNode };
           }
 
-          if (Number.isFinite(mainDistance)) {
-            if (setting !== "main") {
-              return {
-                gameOver: true,
-                reason: `${train.label}が直進しようとしましたが、分岐器が分岐側だったため脱線しました。`
-              };
-            }
+          const next = chooseBestNeighbor(
+            state,
+            [forwardMain],
+            target,
+            currentNode,
+            blockedEdges,
+            goalPlatformEdges
+          );
 
-            const next = chooseBestNeighbor(
-              state,
-              mainNeighbors.filter(node => node !== previousNode),
-              target,
-              currentNode,
-              blockedEdges,
-              goalPlatformEdges
-            );
-
-            return next ? { node: next } : noRouteResult();
-          }
-
-          return noRouteResult();
+          return next ? { node: next } : noRouteResult();
         }
       }
     }
