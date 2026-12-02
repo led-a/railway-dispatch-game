@@ -3,11 +3,14 @@ import { getStage, getNextStage } from "./stages.js";
 import {
   addTrackPath,
   addSignal,
+  addPlatform,
+  removePlatform,
   removeTrackEdge,
   removeSignal,
   applySampleLayout,
   validateLayout,
-  getSwitchNodes
+  getSwitchNodes,
+  getTrackCost
 } from "./track.js";
 import { createTrains, tickTrains } from "./dispatcher.js";
 import {
