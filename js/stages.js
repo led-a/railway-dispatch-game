@@ -55,8 +55,7 @@ export const STAGES = [
     },
     baseEdges: [
       ...MAIN_LINE,
-      makeEdge("6,2", "7,2"),
-      makeEdge("5,3", "6,2")
+      makeEdge("6,2", "7,2")
     ],
     stations: [
       { id: "west", name: "西駅", node: "0,3", type: "terminal" },
