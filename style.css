@@ -326,3 +326,29 @@ h3 { color: var(--text); font-size: 13px; font-weight: 700; }
   stroke-width: 4;
   filter: drop-shadow(0 0 6px rgba(214, 155, 53, 0.85));
 }
+.speed-controls {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 7px;
+}
+.speed-button {
+  min-height: 37px;
+  padding: 6px;
+  background: var(--surface-soft);
+  border: 1px solid var(--border);
+  box-shadow: none;
+  color: var(--text-muted);
+  font-size: 12px;
+  font-weight: 700;
+}
+.speed-button:hover {
+  background: var(--accent-soft);
+  border-color: var(--accent);
+  box-shadow: none;
+}
+.speed-button.active {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #fff;
+  box-shadow: 0 2px 6px rgba(57, 117, 140, 0.2);
+}

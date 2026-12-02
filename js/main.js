@@ -25,6 +25,7 @@ import {
 let stage = getStage(1);
 let state = createInitialState(stage);
 let timer = null;
+let simulationSpeed = 1;
 const elements = {
   phaseName: document.querySelector("#phaseName"),
   stageNumber: document.querySelector("#stageNumber"),
@@ -52,6 +53,7 @@ const elements = {
   stageRules: document.querySelector("#stageRules"),
   stageFooterLabel: document.querySelector("#stageFooterLabel"),
   nextStageButton: document.querySelector("#nextStageButton"),
+  speedControls: document.querySelector("#speedControls"),
   trainRouteInfo: document.querySelector("#trainRouteInfo")
 };
 function setMessage(message, type = "") {
@@ -152,6 +154,11 @@ function render() {
   elements.message.textContent = state.message;
   elements.trainRouteInfo.innerHTML = renderTrainRouteInfo(state, stage);
   elements.trainRouteInfo.hidden = !state.selectedTrainId;
+  elements.speedControls.querySelectorAll("[data-simulation-speed]").forEach(button => {
+    const active = Number(button.dataset.simulationSpeed) === simulationSpeed;
+    button.classList.toggle("active", active);
+    button.setAttribute("aria-pressed", String(active));
+  });
   updateToolButtons();
   if (state.phase === "result") renderResult();
 }
@@ -191,8 +198,17 @@ function toggleRun() {
     return;
   }
   state.running = true;
-  timer = setInterval(stepSimulation, 500);
+  timer = setInterval(stepSimulation, 500 / simulationSpeed);
   setMessage("列車の運行中です。分岐器と信号機を操作できます。");
+  render();
+}
+function changeSimulationSpeed(speed) {
+  if (![0.5, 1, 2, 4].includes(speed)) return;
+  simulationSpeed = speed;
+  if (state.running && timer !== null) {
+    clearInterval(timer);
+    timer = setInterval(stepSimulation, 500 / simulationSpeed);
+  }
   render();
 }
 function finishConstruction() {
@@ -407,6 +423,11 @@ elements.trainRouteInfo.addEventListener("click", event => {
   if (!event.target.closest("[data-close-train-route]")) return;
   state.selectedTrainId = null;
   render();
+});
+elements.speedControls.addEventListener("click", event => {
+  const button = event.target.closest("[data-simulation-speed]");
+  if (!button) return;
+  changeSimulationSpeed(Number(button.dataset.simulationSpeed));
 });
 window.addEventListener("beforeunload", stopTimer);
 render();
