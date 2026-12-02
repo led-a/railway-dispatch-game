@@ -2,8 +2,10 @@ import { GRID } from "./state.js";
 import {
   getSwitchNodes,
   isBaseEdge,
-  getConstructionCost
+  getConstructionCost,
+  edgeKey
 } from "./track.js";
+
 function getPoint(node) {
   const [x, y] = node.split(",").map(Number);
   return {
@@ -11,6 +13,7 @@ function getPoint(node) {
     y: GRID.offsetY + y * GRID.spacing
   };
 }
+
 function escapeAttribute(value) {
   return String(value)
     .replaceAll("&", "&amp;")
@@ -18,6 +21,7 @@ function escapeAttribute(value) {
     .replaceAll("<", "&lt;")
     .replaceAll(">", "&gt;");
 }
+
 function getLineCoordinates(edge, offset = 0) {
   const [a, b] = edge.split("|");
   const first = getPoint(a);
@@ -34,6 +38,7 @@ function getLineCoordinates(edge, offset = 0) {
     y2: second.y + offsetY
   };
 }
+
 function renderStations(state) {
   const platforms = [];
   const labels = [];
@@ -59,6 +64,7 @@ function renderStations(state) {
     <g class="stations">${labels.join("")}</g>
   `;
 }
+
 function renderTrackLines(state) {
   return state.edges.map(edge => {
     const [a, b] = edge.split("|");
@@ -80,22 +86,44 @@ function renderTrackLines(state) {
     `;
   }).join("");
 }
+
 function renderGrid(state) {
   const lines = [];
+  for (let x = 0; x < GRID.columns; x++) {
+    const point = getPoint(`${x},0`);
+    lines.push(`
+      <line
+        class="board-grid"
+        x1="${point.x}"
+        y1="${GRID.offsetY}"
+        x2="${point.x}"
+        y2="${GRID.offsetY + (GRID.rows - 1) * GRID.spacing}"
+      />
+    `);
+  }
+  for (let y = 0; y < GRID.rows; y++) {
+    const point = getPoint(`0,${y}`);
+    lines.push(`
+      <line
+        class="board-grid"
+        x1="${GRID.offsetX}"
+        y1="${point.y}"
+        x2="${GRID.offsetX + (GRID.columns - 1) * GRID.spacing}"
+        y2="${point.y}"
+      />
+    `);
+  }
+  return `<g>${lines.join("")}</g>`;
+}
+
+function renderNodes(state) {
   const dots = [];
   const connectedNodes = new Set();
+  const canSelectNodes = state.phase === "build" && state.activeTool === "track";
   for (const edge of state.edges) {
     const [a, b] = edge.split("|");
     connectedNodes.add(a);
     connectedNodes.add(b);
-  }
-  for (let x = 0; x < GRID.columns; x++) {
-    const point = getPoint(`${x},0`);
-    lines.push(`<line class="board-grid" x1="${point.x}" y1="${GRID.offsetY}" x2="${point.x}" y2="${GRID.offsetY + (GRID.rows - 1) * GRID.spacing}" />`);
-  }
-  for (let y = 0; y < GRID.rows; y++) {
-    const point = getPoint(`0,${y}`);
-    lines.push(`<line class="board-grid" x1="${GRID.offsetX}" y1="${point.y}" x2="${GRID.offsetX + (GRID.columns - 1) * GRID.spacing}" y2="${point.y}" />`);
   }
   for (let x = 0; x < GRID.columns; x++) {
     for (let y = 0; y < GRID.rows; y++) {
@@ -103,14 +131,23 @@ function renderGrid(state) {
       const point = getPoint(node);
       const connected = connectedNodes.has(node);
       const selected = state.selectedNode === node;
+      const hitTarget = canSelectNodes
+        ? `<circle class="grid-hit-target" cx="${point.x}" cy="${point.y}" r="31" data-node="${node}" />`
+        : "";
       dots.push(`
-        <circle class="grid-hit-target" cx="${point.x}" cy="${point.y}" r="24" data-node="${node}" />
-        <circle class="grid-dot ${connected ? "connected" : ""} ${selected ? "selected" : ""}" cx="${point.x}" cy="${point.y}" r="${selected ? 8 : 5}" />
+        ${hitTarget}
+        <circle
+          class="grid-dot ${connected ? "connected" : ""} ${selected ? "selected" : ""}"
+          cx="${point.x}"
+          cy="${point.y}"
+          r="${selected ? 9 : 6}"
+        />
       `);
     }
   }
-  return `<g>${lines.join("")}</g><g>${dots.join("")}</g>`;
+  return `<g class="grid-node-layer">${dots.join("")}</g>`;
 }
+
 function renderSwitches(state) {
   return getSwitchNodes(state).map(node => {
     const point = getPoint(node);
@@ -123,6 +160,7 @@ function renderSwitches(state) {
     `;
   }).join("");
 }
+
 function renderSignals(state) {
   return state.signals.map(signal => {
     const line = getLineCoordinates(signal.edge);
@@ -137,8 +175,16 @@ function renderSignals(state) {
     `;
   }).join("");
 }
-function renderTrains(state) {
-  return state.trains.map(train => {
+
+function renderTrains(state, stage) {
+  const trains = state.phase === "build"
+    ? stage.trains.map(train => ({
+        id: train.id,
+        edge: edgeKey(train.startEdge[0], train.startEdge[1]),
+        status: "preview"
+      }))
+    : state.trains;
+  return trains.map(train => {
     const [a, b] = train.edge.split("|");
     const first = getPoint(a);
     const second = getPoint(b);
@@ -158,16 +204,19 @@ function renderTrains(state) {
     `;
   }).join("");
 }
-export function renderTrackBoard(state) {
+
+export function renderTrackBoard(state, stage) {
   return `
     ${renderGrid(state)}
     <g>${renderTrackLines(state)}</g>
     ${renderStations(state)}
+    ${renderNodes(state)}
     <g>${renderSwitches(state)}</g>
     <g>${renderSignals(state)}</g>
-    <g>${renderTrains(state)}</g>
+    <g>${renderTrains(state, stage)}</g>
   `;
 }
+
 export function renderBuildStats(state, stage) {
   const cost = getConstructionCost(state, stage);
   return `
@@ -193,6 +242,7 @@ export function renderBuildStats(state, stage) {
     </div>
   `;
 }
+
 export function renderSwitchControls(state) {
   const nodes = getSwitchNodes(state);
   if (nodes.length === 0) {
@@ -208,6 +258,7 @@ export function renderSwitchControls(state) {
     `;
   }).join("");
 }
+
 export function renderSignalControls(state) {
   if (state.signals.length === 0) {
     return `<div class="train-detail">信号機は設置されていません。</div>`;
@@ -222,6 +273,7 @@ export function renderSignalControls(state) {
     `;
   }).join("");
 }
+
 export function renderTrainStatus(state) {
   return state.trains.map(train => {
     let status = train.motionState;
