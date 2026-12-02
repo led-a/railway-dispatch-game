@@ -22,7 +22,6 @@
         <button id="resetButton" class="button button-small button-muted">リセット</button>
       </div>
     </header>
-
     <main class="main-layout">
       <section class="board-card">
         <div class="section-heading">
@@ -32,11 +31,9 @@
             <p id="stageDescription">途切れた本線をつなぎ、列車交換用の線路を建設しよう。</p>
           </div>
         </div>
-
         <div class="board-wrapper">
           <svg id="trackBoard" viewBox="0 0 600 420" role="img" aria-label="線路配置図"></svg>
         </div>
-
         <div class="legend">
           <span><i class="legend-line"></i>既設線路</span>
           <span><i class="legend-line legend-added"></i>追加線路</span>
@@ -44,12 +41,8 @@
           <span><i class="legend-dot legend-red"></i>停止信号</span>
           <span><i class="legend-dot legend-green"></i>進行信号</span>
         </div>
-
-        <div id="message" class="message" role="status">
-          線路を敷設して、途切れた区間をつなぎましょう。
-        </div>
+        <div id="message" class="message" role="status">線路を敷設して、途切れた区間をつなぎましょう。</div>
       </section>
-
       <aside class="control-column">
         <section id="buildPanel" class="control-card">
           <div class="card-heading">
@@ -58,7 +51,6 @@
               <h2>建設メニュー</h2>
             </div>
           </div>
-
           <div class="tool-list">
             <button class="tool-button active" data-tool="track">
               <span class="tool-icon">╱</span>
@@ -67,7 +59,6 @@
                 <small>2地点を選択して線路を追加</small>
               </span>
             </button>
-            
             <button class="tool-button" data-tool="platform">
               <span class="tool-icon">▤</span>
               <span>
@@ -75,7 +66,6 @@
                 <small>駅に接する線路をタップして設置</small>
               </span>
             </button>
-
             <button class="tool-button" data-tool="signal">
               <span class="tool-icon">🚦</span>
               <span>
@@ -83,36 +73,26 @@
                 <small>線路をタップして設置</small>
               </span>
             </button>
-
             <button class="tool-button" data-tool="erase">
               <span class="tool-icon">⌫</span>
               <span>
                 <strong>撤去</strong>
-                <small>追加した線路や信号機を削除</small>
+                <small>ホーム・追加線路・信号機を削除</small>
               </span>
             </button>
           </div>
-
           <div class="selected-info">
             <span>線路敷設の選択地点</span>
             <strong id="selectedNodeLabel">未選択</strong>
           </div>
-
           <div id="buildStats" class="stats-grid"></div>
-
           <div class="stage-rules">
-            <h3>ステージ条件</h3>
+            <h3>ステージ条件・コスト</h3>
             <ul id="stageRules"></ul>
           </div>
-
-          <button id="sampleLayoutButton" class="button button-secondary button-full">
-            見本の配線を配置
-          </button>
-          <button id="finishBuildButton" class="button button-primary button-full">
-            建設完了・運行フェーズへ
-          </button>
+          <button id="sampleLayoutButton" class="button button-secondary button-full">見本の配線を配置</button>
+          <button id="finishBuildButton" class="button button-primary button-full">建設完了・運行フェーズへ</button>
         </section>
-
         <section id="operationPanel" class="control-card" hidden>
           <div class="card-heading">
             <div>
@@ -121,47 +101,33 @@
             </div>
             <span class="live-badge">LIVE</span>
           </div>
-
-          <p class="panel-description">
-            分岐器と信号機を操作して、列車を安全に運行させよう。
-          </p>
-
+          <p class="panel-description">分岐器と信号機を操作して、列車を安全に運行させよう。</p>
           <h3 class="subheading">分岐器操作</h3>
           <div id="switchControls" class="operation-controls"></div>
-
           <h3 class="subheading">信号機操作</h3>
           <div id="signalControls" class="operation-controls"></div>
-
           <div class="operation-buttons">
             <button id="runButton" class="button button-primary">▶ 運行開始</button>
             <button id="stepButton" class="button button-secondary">1ステップ進める</button>
           </div>
-
           <div id="trainStatus" class="train-status"></div>
           <div id="operationStats" class="operation-stats"></div>
         </section>
-
         <section id="resultPanel" class="control-card result-card" hidden>
           <div class="eyebrow">RESULT</div>
           <h2>運行結果</h2>
           <div id="resultSummary"></div>
           <div id="resultMetrics" class="result-metrics"></div>
-          <button id="resultRestartButton" class="button button-primary button-full">
-            同じ配線でもう一度
-          </button>
-          <button id="nextStageButton" class="button button-secondary button-full" hidden>
-            次のステージへ
-          </button>
+          <button id="resultRestartButton" class="button button-primary button-full">同じ配線でもう一度</button>
+          <button id="nextStageButton" class="button button-secondary button-full" hidden>次のステージへ</button>
         </section>
       </aside>
     </main>
-
     <footer class="footer">
       <span>Railway Dispatcher</span>
       <span id="stageFooterLabel">STAGE 01 : 交換設備を建設せよ</span>
     </footer>
   </div>
-
   <script type="module" src="js/main.js"></script>
 </body>
 </html>
