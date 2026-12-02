@@ -1,8 +1,8 @@
 import { GRID } from "./state.js";
 import {
-  getNeighbors,
   getSwitchNodes,
-  isBaseEdge
+  isBaseEdge,
+  getTrackCost
 } from "./track.js";
 
 function getPoint(node) {
