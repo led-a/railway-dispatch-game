@@ -21,39 +21,22 @@ export const STAGES = [
     number: "01",
     name: "交換設備を建設せよ",
     description: "途切れた本線をつなぎ、列車交換用の線路を建設しよう。",
-    limits: {
-      trackCost: 10,
-      turnouts: 2,
-      signals: 4
+    budget: 24,
+    costs: {
+      straight: 1,
+      diagonal: 2,
+      turnout: 3,
+      signal: 2,
+      platform: 3
     },
     baseEdges: MAIN_LINE,
     stations: [
-      {
-        id: "west",
-        name: "西駅",
-        node: "0,3",
-        type: "terminal"
-      },
-      {
-        id: "east",
-        name: "東駅",
-        node: "10,3",
-        type: "terminal"
-      }
+      { id: "west", name: "西駅", node: "0,3", type: "terminal" },
+      { id: "east", name: "東駅", node: "10,3", type: "terminal" }
     ],
     trains: [
-      {
-        id: "A",
-        label: "列車A",
-        startEdge: ["0,3", "1,3"],
-        target: "10,3"
-      },
-      {
-        id: "B",
-        label: "列車B",
-        startEdge: ["10,3", "9,3"],
-        target: "0,3"
-      }
+      { id: "A", label: "列車A", startEdge: ["0,3", "1,3"], target: "10,3" },
+      { id: "B", label: "列車B", startEdge: ["10,3", "9,3"], target: "0,3" }
     ],
     stopTicks: 6
   },
@@ -62,52 +45,24 @@ export const STAGES = [
     number: "02",
     name: "途中駅と3本の列車",
     description: "途中駅にホームを設置し、3本の列車を安全に運行しよう。",
-    limits: {
-      trackCost: 12,
-      turnouts: 2,
-      signals: 6
+    budget: 30,
+    costs: {
+      straight: 1,
+      diagonal: 2,
+      turnout: 3,
+      signal: 2,
+      platform: 3
     },
     baseEdges: MAIN_LINE,
     stations: [
-      {
-        id: "west",
-        name: "西駅",
-        node: "0,3",
-        type: "terminal"
-      },
-      {
-        id: "east",
-        name: "東駅",
-        node: "10,3",
-        type: "terminal"
-      },
-      {
-        id: "middle",
-        name: "中駅",
-        node: "5,2",
-        type: "intermediate"
-      }
+      { id: "west", name: "西駅", node: "0,3", type: "terminal" },
+      { id: "east", name: "東駅", node: "10,3", type: "terminal" },
+      { id: "middle", name: "中駅", node: "5,2", type: "intermediate" }
     ],
     trains: [
-      {
-        id: "A",
-        label: "列車A",
-        startEdge: ["0,3", "1,3"],
-        target: "10,3"
-      },
-      {
-        id: "B",
-        label: "列車B",
-        startEdge: ["10,3", "9,3"],
-        target: "0,3"
-      },
-      {
-        id: "C",
-        label: "区間列車C",
-        startEdge: ["7,2", "6,2"],
-        target: "0,3",
-        delayTicks: 5
-      }
+      { id: "A", label: "列車A", startEdge: ["0,3", "1,3"], target: "10,3" },
+      { id: "B", label: "列車B", startEdge: ["10,3", "9,3"], target: "0,3" },
+      { id: "C", label: "区間列車C", startEdge: ["7,2", "6,2"], target: "0,3", delayTicks: 5 }
     ],
     stopTicks: 6
   }
