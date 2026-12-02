@@ -144,7 +144,7 @@ function renderTrains(state, stage) {
     const selectedClass = state.selectedTrainId === train.id ? "selected" : "";
     return `
       <g class="train-marker ${trainClass} ${statusClass} ${selectedClass}" data-train-id="${escapeAttribute(train.id)}">
-        <rect x="${x - 19}" y="${y - 14}" width="38" height="28" rx="7" />
+        <rect x="${x - 13}" y="${y - 9}" width="26" height="18" rx="4" />
         <text x="${x}" y="${y + 0.5}">${escapeAttribute(train.id)}</text>
       </g>
     `;

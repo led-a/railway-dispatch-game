@@ -166,7 +166,14 @@ h3 { color: var(--text); font-size: 13px; font-weight: 700; }
 .train-marker.stopped rect { stroke: var(--warning); stroke-width: 4; }
 .train-marker.arrived rect { stroke: var(--success); stroke-width: 3; }
 .train-marker.crashed rect { fill: var(--danger); }
-.train-marker text { fill: white; font-size: 12px; font-weight: 900; text-anchor: middle; dominant-baseline: central; pointer-events: none; }
+.train-marker text {
+  fill: white;
+  font-size: 9px;
+  font-weight: 900;
+  text-anchor: middle;
+  dominant-baseline: central;
+  pointer-events: none;
+}
 .legend { display: flex; flex-wrap: wrap; gap: 13px; padding: 13px 3px 4px; color: var(--text-muted); font-size: 10px; }
 .legend span { display: inline-flex; align-items: center; gap: 6px; }
 .legend-line { display: inline-block; width: 20px; height: 4px; background: #77858a; border-radius: 4px; }
