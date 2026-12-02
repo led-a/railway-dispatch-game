@@ -247,6 +247,7 @@ function renderTrains(state, stage) {
         status: "preview"
       }))
     : state.trains;
+
   return trains.map(train => {
     const [a, b] = train.edge.split("|");
     const first = getPoint(a);
@@ -259,9 +260,22 @@ function renderTrains(state, stage) {
       : train.status === "crashed"
         ? "crashed"
         : "";
+    const selectedClass = state.selectedTrainId === train.id
+      ? "selected"
+      : "";
+
     return `
-      <g class="train-marker ${trainClass} ${statusClass}">
-        <rect x="${x - 17}" y="${y - 12}" width="34" height="24" rx="7" />
+      <g
+        class="train-marker ${trainClass} ${statusClass} ${selectedClass}"
+        data-train-id="${escapeAttribute(train.id)}"
+      >
+        <rect
+          x="${x - 19}"
+          y="${y - 14}"
+          width="38"
+          height="28"
+          rx="7"
+        />
         <text x="${x}" y="${y + 0.5}">${escapeAttribute(train.id)}</text>
       </g>
     `;
