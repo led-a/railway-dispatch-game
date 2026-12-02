@@ -495,6 +495,12 @@ export function renderTrainRouteInfo(state, stage) {
     <div class="train-route-heading">
       <strong>${escapeAttribute(config.label)}の運行経路</strong>
       <span>${escapeAttribute(id)}</span>
+      <button
+        type="button"
+        class="route-close-button"
+        data-close-train-route
+        aria-label="運行経路を閉じる"
+      >×</button>
     </div>
     <div class="train-route-current">${currentPosition}</div>
     <div class="route-step">
