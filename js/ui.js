@@ -4,11 +4,22 @@ import {
   isBaseEdge,
   getConstructionCost,
   getRequiredPlatformCount,
-  edgeKey
+  edgeKey,
+  parseNode
 } from "./track.js";
 function getPoint(node) {
   const [x, y] = node.split(",").map(Number);
   return { x: GRID.offsetX + x * GRID.spacing, y: GRID.offsetY + y * GRID.spacing };
+}
+function getDirectionLabel(from, to) {
+  const start = parseNode(from);
+  const end = parseNode(to);
+  const dx = end.x - start.x;
+  const dy = end.y - start.y;
+  if (Math.abs(dx) >= Math.abs(dy)) {
+    return dx > 0 ? "東向き" : "西向き";
+  }
+  return dy > 0 ? "南向き" : "北向き";
 }
 function escapeAttribute(value) {
   return String(value).replaceAll("&", "&amp;").replaceAll('"', "&quot;").replaceAll("<", "&lt;").replaceAll(">", "&gt;");
@@ -115,7 +126,8 @@ function renderSwitches(state) {
   return getSwitchNodes(state).map(node => {
     const point = getPoint(node);
     const setting = state.switches[node] ?? "main";
-    return `<g class="switch-marker" data-switch-id="${node}"><circle cx="${point.x}" cy="${point.y}" r="12" /><text x="${point.x}" y="${point.y + 0.5}">${setting === "branch" ? "分" : "直"}</text></g>`;
+    const selected = state.selectedEquipment?.type === "switch" && state.selectedEquipment.id === node;
+    return `<g class="switch-marker ${selected ? "selected" : ""}" data-switch-id="${node}"><circle cx="${point.x}" cy="${point.y}" r="12" /><text x="${point.x}" y="${point.y + 0.5}">${setting === "branch" ? "分" : "直"}</text></g>`;
   }).join("");
 }
 function renderSignals(state) {
@@ -126,7 +138,8 @@ function renderSignals(state) {
     const x = (line.x1 + line.x2) / 2;
     const y = (line.y1 + line.y2) / 2;
     const colorClass = signal.aspect === "green" ? "green" : "red";
-    return `<g class="signal-marker ${colorClass}" data-signal-id="${signal.id}"><circle cx="${x}" cy="${y}" r="8" /><text x="${x}" y="${y + 0.5}">S</text></g>`;
+    const selected = state.selectedEquipment?.type === "signal" && state.selectedEquipment.id === signal.id;
+    return `<g class="signal-marker ${colorClass} ${selected ? "selected" : ""}" data-signal-id="${signal.id}"><circle cx="${x}" cy="${y}" r="8" /><text x="${x}" y="${y + 0.5}">S</text></g>`;
   }).join("");
 }
 function renderTrains(state, stage) {
@@ -177,14 +190,16 @@ export function renderSwitchControls(state) {
   if (nodes.length === 0) return `<div class="train-detail">分岐器がありません。</div>`;
   return nodes.map((node, index) => {
     const setting = state.switches[node] ?? "main";
-    return `<button class="operation-control" data-operation-switch="${node}"><span>分岐器${index + 1}（${node}）</span><strong class="control-state">${setting === "branch" ? "分岐側" : "直進側"}</strong></button>`;
+    const selected = state.selectedEquipment?.type === "switch" && state.selectedEquipment.id === node;
+    return `<button class="operation-control ${selected ? "selected" : ""}" data-operation-switch="${node}"><span>分岐器${index + 1}</span><strong class="control-state">${setting === "branch" ? "分岐側" : "直進側"}</strong></button>`;
   }).join("");
 }
 export function renderSignalControls(state) {
   if (state.signals.length === 0) return `<div class="train-detail">信号機は設置されていません。</div>`;
   return state.signals.map((signal, index) => {
     const isGreen = signal.aspect === "green";
-    return `<button class="operation-control" data-operation-signal="${signal.id}"><span>信号機${index + 1}（${escapeAttribute(signal.from)} → ${escapeAttribute(signal.to)}）</span><strong class="control-state ${isGreen ? "green" : "red"}">${isGreen ? "進行" : "停止"}</strong></button>`;
+    const selected = state.selectedEquipment?.type === "signal" && state.selectedEquipment.id === signal.id;
+    return `<button class="operation-control ${selected ? "selected" : ""}" data-operation-signal="${signal.id}"><span>信号機${index + 1}（${getDirectionLabel(signal.from, signal.to)}）</span><strong class="control-state ${isGreen ? "green" : "red"}">${isGreen ? "進行" : "停止"}</strong></button>`;
   }).join("");
 }
 export function renderTrainStatus(state) {

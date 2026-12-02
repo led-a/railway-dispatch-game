@@ -28,6 +28,8 @@ function createSwitchSettings(edges) {
 }
 export function createInitialState(stage) {
   const baseEdges = [...stage.baseEdges];
+  const switches = createSwitchSettings(baseEdges);
+  Object.assign(switches, stage.initialSwitches ?? {});
   return {
     stageId: stage.id,
     phase: "build",
@@ -35,7 +37,7 @@ export function createInitialState(stage) {
     baseEdges,
     addedEdges: [],
     signals: [],
-    switches: createSwitchSettings(baseEdges),
+    switches,
     stations: stage.stations.map(station => ({ ...station })),
     platforms: [],
     trains: [],
@@ -47,6 +49,7 @@ export function createInitialState(stage) {
     collisionCount: 0,
     result: null,
     selectedTrainId: null,
+    selectedEquipment: null,
     message: "線路を敷設して、途切れた区間をつなぎましょう。"
   };
 }

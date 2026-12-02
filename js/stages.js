@@ -83,7 +83,7 @@ export const STAGES = [
     number: "03",
     name: "複線と単線区間の信号制御",
     description: "複線の間にある単線区間を、3本の列車が安全に通過できるように指令しよう。",
-    budget: 22,
+    budget: 24,
     costs: { straight: 1, diagonal: 2, turnout: 2, signal: 2, platform: 3 },
     baseEdges: [
       ...makeLine(0, 6, 2),
@@ -94,8 +94,14 @@ export const STAGES = [
       makeEdge("4,4", "5,3"),
       makeEdge("6,2", "7,3"),
       makeEdge("10,2", "9,3"),
-      makeEdge("12,4", "11,3")
+      makeEdge("12,4", "11,3"),
+      ...makeLine(0, 11, 1),
+      makeEdge("11,1", "12,2"),
+      makeEdge("0,1", "0,2"),
     ],
+    initialSwitches: {
+      "12,2": "branch"
+    },
     stations: [
       { id: "westUpper", name: "西駅・上り", node: "0,2", type: "terminal", requiredPlatforms: 1 },
       { id: "westLower", name: "西駅・下り", node: "0,4", type: "terminal", requiredPlatforms: 1 },
@@ -104,10 +110,13 @@ export const STAGES = [
     trains: [
       { id: "A", label: "直通列車A", startEdge: ["0,2", "1,2"], target: "14,4", targetPlatformEdge: makeEdge("13,4", "14,4") },
       { id: "B", label: "直通列車B", startEdge: ["14,4", "13,4"], target: "0,4", targetPlatformEdge: makeEdge("0,4", "1,4") },
-      { id: "C", label: "区間列車C", startEdge: ["13,2", "12,2"], target: "0,2", targetPlatformEdge: makeEdge("0,2", "1,2") }
+      { id: "C", label: "区間列車C", startEdge: ["13,2", "12,2"], target: "0,2", targetPlatformEdge: makeEdge("0,1", "0,2") }
     ],
-    requiredSignals: [makeEdge("8,3", "9,3")],
-    hint: "AとBは中央の単線区間を反対方向に通ります。信号機は同じ区間を2回タップして両方向に設置し、片方向ずつ進行させましょう。Cは別線を走るため、AやBを待つ必要はありません。",
+    signalRequirement: {
+      zoneEdges: makeLine(4, 12, 3),
+      directions: ["east", "west"]
+    },
+    hint: "Cは上側の専用線を走るため、中央の単線区間には入りません。AとBは中央の単線区間を反対方向に走るため、その区間の好きな位置に東向き・西向きの信号機を設置して、進行順を調整しましょう。",
     stopTicks: 6
   },
   {

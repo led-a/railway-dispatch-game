@@ -118,9 +118,11 @@ function render() {
     const required = getRequiredPlatformCount(stage, station);
     return `<li>${station.name}：ホーム${required}か所以上</li>`;
   }).join("");
-  const signalRule = stage.requiredSignals?.length
-    ? `<li>指定区間に両方向の信号機を計${stage.requiredSignals.length * 2}基設置（同じ線路を2回タップ）</li>`
-    : "";
+  const signalRule = stage.signalRequirement
+    ? `<li>中央の単線区間の好きな位置に東向き・西向きの信号機を各1基設置</li>`
+    : stage.requiredSignals?.length
+      ? `<li>指定区間に両方向の信号機を計${stage.requiredSignals.length * 2}基設置（同じ線路を2回タップ）</li>`
+      : "";
   elements.stageRules.innerHTML = `
     <li>建設コスト上限：${stage.budget}</li>
     <li>直線線路：${stage.costs.straight}コスト</li>
@@ -209,14 +211,18 @@ function finishConstruction() {
 function toggleSignal(signalId) {
   const signal = state.signals.find(item => item.id === signalId);
   if (!signal) return;
+  const index = state.signals.findIndex(item => item.id === signalId) + 1;
+  state.selectedEquipment = { type: "signal", id: signalId };
   signal.aspect = signal.aspect === "green" ? "red" : "green";
-  setMessage(`信号機を${signal.aspect === "green" ? "進行" : "停止"}に切り替えました。`);
+  setMessage(`信号機${index}を${signal.aspect === "green" ? "進行" : "停止"}に切り替えました。`);
   render();
 }
 function toggleSwitch(node) {
   if (!(node in state.switches)) return;
+  const index = getSwitchNodes(state).indexOf(node) + 1;
+  state.selectedEquipment = { type: "switch", id: node };
   state.switches[node] = state.switches[node] === "branch" ? "main" : "branch";
-  setMessage(`分岐器 ${node} を${state.switches[node] === "branch" ? "分岐側" : "直進側"}に切り替えました。`);
+  setMessage(`分岐器${index}を${state.switches[node] === "branch" ? "分岐側" : "直進側"}に切り替えました。`);
   render();
 }
 function handleNodeClick(node) {
@@ -343,7 +349,10 @@ function replaySameLayout() {
   state.addedEdges = savedAddedEdges;
   state.signals = savedSignals;
   state.platforms = savedPlatforms;
-  state.switches = Object.fromEntries(getSwitchNodes(state).map(node => [node, "main"]));
+  state.switches = {
+    ...Object.fromEntries(getSwitchNodes(state).map(node => [node, "main"])),
+    ...(stage.initialSwitches ?? {})
+  };
   state.phase = "operation";
   state.activeTool = null;
   state.trains = createTrains(stage);

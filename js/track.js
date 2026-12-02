@@ -277,6 +277,26 @@ export function validateLayout(state, stage) {
     const required = getRequiredPlatformCount(stage, station);
     if (count < required) errors.push(`${station.name}のホームが不足しています（${count}/${required}）。別々の線路にホームを設置してください。`);
   }
+  if (stage.signalRequirement) {
+    const requirement = stage.signalRequirement;
+
+    for (const direction of requirement.directions) {
+      const hasSignal = state.signals.some(signal => {
+        if (!requirement.zoneEdges.includes(signal.edge)) return false;
+
+        const from = parseNode(signal.from);
+        const to = parseNode(signal.to);
+
+        if (direction === "east") return to.x > from.x;
+        if (direction === "west") return to.x < from.x;
+        return false;
+      });
+
+      if (!hasSignal) {
+        errors.push(`中央の単線区間の好きな位置に${direction === "east" ? "東" : "西"}向きの信号機を1基設置してください。`);
+      }
+    }
+  }
   for (const requiredEdge of stage.requiredSignals ?? []) {
     const [a, b] = requiredEdge.split("|");
     for (const [from, to] of [[a, b], [b, a]]) {
