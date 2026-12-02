@@ -320,39 +320,32 @@ export function tickTrains(state, stage) {
     if (blockedMoves.length === 0) break;
     const blockedIds = new Set(blockedMoves.map(move => move.train.id));
     for (const move of blockedMoves) {
-      move.train.motionState = "進路上がふさがっています。";
-      waitingCount++;
-    }
-    moving = moving.filter(move => !blockedIds.has(move.train.id));
-  }
-  for (let i = 0; i < moving.length; i++) {
-    for (let j = i + 1; j < moving.length; j++) {
-      const a = moving[i];
-      const b = moving[j];
-      if (a.edge === b.train.edge && b.edge === a.train.edge) {
-        return finishWithCollision(state, [a.train, b.train], `${a.train.label}と${b.train.label}が互いの線路区間へ進入し、衝突しました。`, [a, b]);
+        move.train.motionState = "進路上がふさがっています。";
+        waitingCount++;
       }
-      if (a.edge === b.train.edge) blockedMoveIds.add(a.train.id);
-      if (b.edge === a.train.edge) blockedMoveIds.add(b.train.id);
+      moving = moving.filter(move => !blockedIds.has(move.train.id));
     }
-  }
-  if (blockedMoveIds.size > 0) {
-    for (const move of moving) {
-      if (!blockedMoveIds.has(move.train.id)) continue;
-      move.train.motionState = "進路上がふさがっています。";
-      waitingCount++;
-    }
-    moving = moving.filter(move => !blockedMoveIds.has(move.train.id));
-  }
-  for (let i = 0; i < moving.length; i++) {
+    for (let i = 0; i < moving.length; i++) {
     for (let j = i + 1; j < moving.length; j++) {
       const a = moving[i];
       const b = moving[j];
+
       if (a.edge === b.edge) {
-        return finishWithCollision(state, [a.train, b.train], `${a.train.label}と${b.train.label}が同じ線路区間に進入し、衝突しました。`, [a, b]);
+        return finishWithCollision(
+          state,
+          [a.train, b.train],
+          `${a.train.label}と${b.train.label}が同じ線路区間に進入し、衝突しました。`,
+          [a, b]
+        );
       }
+
       if (a.nextNode === b.nextNode && !hasSeparatePlatforms(state, a, b)) {
-        return finishWithCollision(state, [a.train, b.train], `${a.train.label}と${b.train.label}が同じ場所に同時に進入し、衝突しました。`, [a, b]);
+        return finishWithCollision(
+          state,
+          [a.train, b.train],
+          `${a.train.label}と${b.train.label}が同じ場所に同時に進入し、衝突しました。`,
+          [a, b]
+        );
       }
     }
   }
