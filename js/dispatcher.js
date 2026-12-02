@@ -136,110 +136,53 @@ function getNextNode(state, train, stage) {
 
       if (axis && mainNeighbors.length === 2) {
         const setting = state.switches[currentNode] ?? "main";
+        const currentPoint = parseNode(currentNode);
+        const branchPoint = parseNode(branchNode);
+        const branchDirection = Math.sign(
+          branchPoint[axis] - currentPoint[axis]
+        );
+
+        let nextNode = null;
 
         if (previousNode === branchNode) {
-          if (setting === "main") {
+          if (setting !== "branch") {
             return {
               gameOver: true,
-              reason: `${train.label}が分岐側から直進状態の分岐器に進入し、脱線しました。`
+              reason: `${train.label}が直進設定の分岐器に分岐側から進入し、脱線しました。`
             };
           }
 
-          const next = chooseBestNeighbor(
-            state,
-            mainNeighbors,
-            target,
-            currentNode,
-            blockedEdges,
-            goalPlatformEdges
-          );
-
-          return next ? { node: next } : noRouteResult();
+          nextNode = mainNeighbors.find(node => {
+            const point = parseNode(node);
+            return Math.sign(point[axis] - currentPoint[axis]) === -branchDirection;
+          });
         }
 
-        if (mainNeighbors.includes(previousNode)) {
-          const forwardMain = mainNeighbors.find(node => node !== previousNode);
-
+        else if (mainNeighbors.includes(previousNode)) {
           const previousPoint = parseNode(previousNode);
-          const currentPoint = parseNode(currentNode);
-          const branchPoint = parseNode(branchNode);
-
           const approachDirection = Math.sign(
             currentPoint[axis] - previousPoint[axis]
           );
 
-          const branchDirection = Math.sign(
-            branchPoint[axis] - currentPoint[axis]
-          );
-
-          const mainAvailable = forwardMain !== undefined &&
-            Number.isFinite(shortestDistance(
-              state,
-              forwardMain,
-              target,
-              currentNode,
-              new Set(),
-              goalPlatformEdges
-            ));
-
-          const branchAvailable = approachDirection === branchDirection &&
-            Number.isFinite(shortestDistance(
-              state,
-              branchNode,
-              target,
-              currentNode,
-              new Set(),
-              goalPlatformEdges
-            ));
-
-          let requiredRoute = null;
-
-          if (mainAvailable && branchAvailable) {
-            requiredRoute = setting;
-          } else if (mainAvailable) {
-            requiredRoute = "main";
-          } else if (branchAvailable) {
-            requiredRoute = "branch";
+          if (setting === "branch" && approachDirection === branchDirection) {
+            nextNode = branchNode;
           } else {
-            return noRouteResult();
+            nextNode = mainNeighbors.find(node => node !== previousNode);
           }
-
-          if (requiredRoute !== setting) {
-            return {
-              gameOver: true,
-              reason: `${train.label}の進路と分岐器の設定が一致せず、脱線しました。`
-            };
-          }
-
-          if (requiredRoute === "branch") {
-            if (
-              blockedEdges.has(edgeKey(currentNode, branchNode)) ||
-              !Number.isFinite(shortestDistance(
-                state,
-                branchNode,
-                target,
-                currentNode,
-                blockedEdges,
-                goalPlatformEdges
-              ))
-            ) {
-              return noRouteResult();
-            }
-
-            return { node: branchNode };
-          }
-
-          const next = chooseBestNeighbor(
-            state,
-            [forwardMain],
-            target,
-            currentNode,
-            blockedEdges,
-            goalPlatformEdges
-          );
-
-          return next ? { node: next } : noRouteResult();
         }
+
+        if (!nextNode) return noRouteResult();
+
+        const nextEdge = edgeKey(currentNode, nextNode);
+
+        if (blockedEdges.has(nextEdge)) {
+          return {
+            wait: true,
+            reason: `${train.label}の進行先の線路区間がふさがっています。`
+          };
+        }
+
+        return { node: nextNode };
       }
     }
   }
