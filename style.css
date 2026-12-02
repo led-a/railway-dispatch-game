@@ -936,7 +936,6 @@ h3 {
     font-size: 9px;
   }
 }
-
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
@@ -946,4 +945,169 @@ h3 {
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
   }
+}
+.stats-grid {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.stat-box.total {
+  grid-column: 1 / -1;
+}
+.stat-box strong {
+  font-size: 14px;
+  line-height: 1.5;
+}
+.stat-box small {
+  display: block;
+  margin-top: 4px;
+  color: var(--text-muted);
+  font-size: 10px;
+}
+.platform-connector {
+  stroke: #39758c;
+  stroke-width: 2;
+  stroke-dasharray: 3 3;
+  pointer-events: none;
+}
+.platform-label {
+  fill: #2e5e70;
+  font-size: 10px;
+  font-weight: 700;
+  text-anchor: middle;
+  paint-order: stroke;
+  stroke: #f7f7f5;
+  stroke-width: 4px;
+  stroke-linejoin: round;
+  pointer-events: none;
+}
+.station-marker.has-platform circle {
+  fill: var(--success);
+}
+.station-marker.no-platform circle {
+  fill: var(--warning);
+}
+.station-platform-status {
+  fill: var(--text-muted);
+  font-size: 8px;
+  text-anchor: middle;
+  paint-order: stroke;
+  stroke: #f7f7f5;
+  stroke-width: 3px;
+  stroke-linejoin: round;
+  pointer-events: none;
+}
+.train-marker {
+  pointer-events: all;
+  cursor: pointer;
+}
+.train-marker.selected rect {
+  stroke: var(--warning);
+  stroke-width: 5;
+}
+.train-marker.selected {
+  filter: drop-shadow(0 0 4px rgba(214, 155, 53, 0.55));
+}
+.train-route-info {
+  margin-top: 12px;
+  padding: 13px;
+  background: #f7f7f5;
+  border: 1px solid var(--border);
+  border-left: 4px solid var(--accent);
+  border-radius: 8px;
+}
+.train-route-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 8px;
+  color: var(--text-strong);
+  font-size: 13px;
+}
+.train-route-heading span {
+  padding: 3px 8px;
+  background: var(--accent-soft);
+  border-radius: 12px;
+  color: var(--accent);
+  font-size: 10px;
+  font-weight: 700;
+}
+.train-route-current {
+  margin-bottom: 10px;
+  color: var(--text-muted);
+  font-size: 10px;
+}
+.route-step-list {
+  margin-left: 7px;
+  padding-left: 12px;
+  border-left: 2px solid #c8d8dc;
+}
+.route-step {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-height: 38px;
+  margin: 5px 0;
+}
+.route-step-marker {
+  display: grid;
+  place-items: center;
+  width: 21px;
+  height: 21px;
+  flex-shrink: 0;
+  background: var(--accent-soft);
+  border: 1px solid #b9d0d6;
+  border-radius: 50%;
+  color: var(--accent);
+  font-size: 10px;
+  font-weight: 700;
+}
+.route-step strong,
+.route-step small {
+  display: block;
+}
+.route-step strong {
+  color: var(--text-strong);
+  font-size: 11px;
+}
+.route-step small {
+  color: var(--text-muted);
+  font-size: 10px;
+}
+.route-step.visited .route-step-marker {
+  background: #edf7f1;
+  border-color: #c8e4d4;
+  color: var(--success);
+}
+.route-step.incomplete .route-step-marker {
+  background: #fff1ef;
+  border-color: #f0c9c4;
+  color: var(--danger);
+}
+.train-route-guide {
+  margin-top: 10px;
+  padding: 10px;
+  background: #ffffff;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+}
+.train-route-guide strong {
+  color: var(--accent-hover);
+  font-size: 11px;
+}
+.train-route-guide p {
+  margin: 4px 0 0;
+  color: var(--text);
+  font-size: 11px;
+  line-height: 1.8;
+}
+.train-route-status {
+  margin-top: 9px;
+  font-size: 10px;
+  font-weight: 700;
+}
+.train-route-status.connected {
+  color: var(--success);
+}
+.train-route-status.incomplete {
+  color: var(--danger);
 }
