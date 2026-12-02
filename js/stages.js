@@ -88,9 +88,9 @@ export const STAGES = [
     baseEdges: [
       ...makeLine(0, 14, 3),
       ...makeLine(1, 5, 2),
-      makeEdge("4,3", "5,2"),
+      makeEdge("4,3", "3,2"),
       ...makeLine(9, 13, 4),
-      makeEdge("10,3", "9,4"),
+      makeEdge("10,3", "11,4"),
       ...makeLine(0, 14, 0)
     ],
     initialSwitches: {
