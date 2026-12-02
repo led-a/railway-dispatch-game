@@ -53,7 +53,10 @@ export const STAGES = [
       signal: 2,
       platform: 3
     },
-    baseEdges: MAIN_LINE,
+    baseEdges: [
+      ...MAIN_LINE,
+      makeEdge("6,2", "7,2")
+    ],
     stations: [
       { id: "west", name: "西駅", node: "0,3", type: "terminal" },
       { id: "east", name: "東駅", node: "10,3", type: "terminal" },
