@@ -143,7 +143,7 @@ function renderTrains(state, stage) {
     const statusClass = train.status === "stopped" ? "stopped" : train.status === "crashed" ? "crashed" : train.status === "arrived" ? "arrived" : "";
     const selectedClass = state.selectedTrainId === train.id ? "selected" : "";
     return `
-      <g class="train-marker ${trainClass} ${statusClass} ${selectedClass}" data-train-id="${escapeAttribute(train.id)}">
+      <g class="train-marker ${trainClass} ${statusClass} ${selectedClass}" data-train-id="${escapeAttribute(train.id)}" data-edge="${escapeAttribute(train.edge)}">
         <rect x="${x - 13}" y="${y - 9}" width="26" height="18" rx="4" />
         <text x="${x}" y="${y + 0.5}">${escapeAttribute(train.id)}</text>
       </g>

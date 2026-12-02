@@ -194,7 +194,7 @@ export function addPlatform(state, edge, stage) {
   if (!state.edges.includes(edge)) return { ok: false, message: "線路がある場所を選択してください。" };
   const [a, b] = edge.split("|");
   const station = state.stations.find(item => item.node === a || item.node === b);
-  if (!station) return { ok: false, message: "ホームは駅に接する線路に設置してください。線路をタップする範囲は広くなっています。" };
+  if (!station) return { ok: false, message: "ホームは駅に接する線路に設置してください。" };
   if (state.platforms.some(item => item.stationId === station.id && item.edge === edge)) {
     return { ok: false, message: `${station.name}のこの線路には既にホームがあります。別の接続線路を選んでください。` };
   }

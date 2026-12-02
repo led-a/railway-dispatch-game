@@ -278,6 +278,10 @@ function handleBoardClick(event) {
   const switchMarker = target.closest("[data-switch-id]");
   const edgeMarker = target.closest("[data-edge]");
   const nodeMarker = target.closest("[data-node]");
+  if (trainMarker && state.phase === "build" && state.activeTool === "platform") {
+    handleEdgeClick(trainMarker.dataset.edge);
+    return;
+  }
   if (trainMarker) {
     const id = trainMarker.dataset.trainId;
     state.selectedTrainId = state.selectedTrainId === id ? null : id;

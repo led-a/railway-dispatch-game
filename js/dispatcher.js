@@ -133,7 +133,20 @@ function getNextNode(state, train, stage) {
       if (axis && mainNeighbors.length === 2) {
         const setting = state.switches[currentNode] ?? "main";
         if (previousNode === branchNode) {
-          const next = chooseBestNeighbor(state, mainNeighbors, target, currentNode, blockedEdges, goalPlatformEdges);
+          if (setting === "main") {
+            return {
+              gameOver: true,
+              reason: `${train.label}が分岐側から直進状態の分岐器に進入し、脱線しました。`
+            };
+          }
+          const next = chooseBestNeighbor(
+            state,
+            mainNeighbors,
+            target,
+            currentNode,
+            blockedEdges,
+            goalPlatformEdges
+          );
           return next ? { node: next } : noRouteResult();
         }
         if (mainNeighbors.includes(previousNode)) {
