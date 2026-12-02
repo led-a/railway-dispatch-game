@@ -25,7 +25,7 @@ export const STAGES = [
     costs: {
       straight: 1,
       diagonal: 2,
-      turnout: 3,
+      turnout: 2,
       signal: 2,
       platform: 3
     },
@@ -49,7 +49,7 @@ export const STAGES = [
     costs: {
       straight: 1,
       diagonal: 2,
-      turnout: 3,
+      turnout: 2,
       signal: 2,
       platform: 3
     },
