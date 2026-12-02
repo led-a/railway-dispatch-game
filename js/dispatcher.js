@@ -17,6 +17,20 @@ export function createTrains(stage) {
       toNode,
       edge: edgeKey(fromNode, toNode),
       target: config.target,
+      requiredStops: (config.viaStations ?? [])
+        .map(stationId => {
+          const station = stage.stations.find(
+            item => item.id === stationId
+          );
+          return station
+            ? {
+                id: station.id,
+                node: station.node,
+                name: station.name
+              }
+            : null;
+        })
+        .filter(Boolean),
       status: "running",
       motionState: config.delayTicks ? "発車待ち" : "走行中",
       steps: 0,
@@ -26,6 +40,16 @@ export function createTrains(stage) {
       visitedStops: [...(config.visitedStops ?? [])]
     };
   });
+}
+
+function getNextRequiredStop(train) {
+  return (train.requiredStops ?? []).find(
+    station => !train.visitedStops.includes(station.id)
+  ) ?? null;
+}
+
+function getRouteTarget(train) {
+  return getNextRequiredStop(train)?.node ?? train.target;
 }
 
 function shortestDistance(state, start, goal, blockedNode = null) {
