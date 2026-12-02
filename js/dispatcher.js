@@ -113,9 +113,21 @@ function chooseBestNeighbor(state, candidates, target, blockedNode = null) {
 function getNextNode(state, train) {
   const currentNode = train.toNode;
   const previousNode = train.fromNode;
+  const target = getRouteTarget(train);
+  const requiredStop = getNextRequiredStop(train);
 
-  if (currentNode === train.target) {
+  if (
+    currentNode === train.target &&
+    !requiredStop
+  ) {
     return { arrived: true };
+  }
+
+  if (currentNode === target) {
+    return {
+      gameOver: true,
+      reason: `${train.label}が経由駅に停車できませんでした。`
+    };
   }
 
   const neighbors = getNeighbors(state, currentNode);
@@ -145,7 +157,7 @@ function getNextNode(state, train) {
           const next = chooseBestNeighbor(
             state,
             mainNeighbors,
-            train.target,
+            target,
             currentNode
           );
 
@@ -167,19 +179,20 @@ function getNextNode(state, train) {
           const approachDirection = Math.sign(
             currentPoint[axis] - previousPoint[axis]
           );
+
           const branchDirection = Math.sign(
             branchPoint[axis] - currentPoint[axis]
           );
 
           const branchHasRoute =
-            branchNode === train.target ||
+            branchNode === target ||
             getNeighbors(state, branchNode).some(next =>
               next !== currentNode &&
               Number.isFinite(
                 shortestDistance(
                   state,
                   next,
-                  train.target,
+                  target,
                   currentNode
                 )
               )
@@ -211,7 +224,7 @@ function getNextNode(state, train) {
           const next = chooseBestNeighbor(
             state,
             candidates,
-            train.target,
+            target,
             currentNode
           );
 
@@ -235,7 +248,7 @@ function getNextNode(state, train) {
   const next = chooseBestNeighbor(
     state,
     candidates,
-    train.target,
+    target,
     currentNode
   );
 
@@ -304,24 +317,49 @@ function getPlatformStation(state, stage, edge, train) {
   return station;
 }
 function moveTrain(train, nextNode, nextEdge, state, stage) {
+  const requiredStop = getNextRequiredStop(train);
+  const reachedRequiredStop =
+    requiredStop && nextNode === requiredStop.node;
+
   train.fromNode = train.toNode;
   train.toNode = nextNode;
   train.edge = nextEdge;
   train.steps++;
-  if (train.toNode === train.target) {
+
+  if (train.toNode === train.target && !requiredStop) {
     train.status = "arrived";
     train.motionState = "到着";
     return;
   }
-  const station = getPlatformStation(state, stage, nextEdge, train);
+
+  const requiredStation = reachedRequiredStop
+    ? stage.stations.find(
+        station => station.id === requiredStop.id
+      )
+    : null;
+
+  const platformStation = getPlatformStation(
+    state,
+    stage,
+    nextEdge,
+    train
+  );
+
+  const station = requiredStation ?? platformStation;
+
   if (station) {
     train.status = "stopped";
     train.motionState = "停車中";
     train.stopRemaining = station.stopTicks ?? stage.stopTicks ?? 6;
     train.stoppedAt = station.id;
-    train.visitedStops.push(station.id);
+
+    if (!train.visitedStops.includes(station.id)) {
+      train.visitedStops.push(station.id);
+    }
+
     return;
   }
+
   train.motionState = "走行中";
 }
 
