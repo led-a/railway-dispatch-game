@@ -33,6 +33,7 @@ export function createInitialState(stage) {
     waitCount: 0,
     collisionCount: 0,
     result: null,
+    selectedTrainId: null,
     message: "線路を敷設して、途切れた区間をつなぎましょう。"
   };
 }
