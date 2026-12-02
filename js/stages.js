@@ -80,8 +80,7 @@ export const STAGES = [
         label: "区間列車C",
         startEdge: ["7,2", "6,2"],
         target: "0,3",
-        viaStations: ["middle"],
-        routeGuide: "Cは7,2から6,2へ向かって出発します。既設の斜め線路6,2→5,3を通って中駅に合流します。4,3と5,3の間に線路を敷き、その区間に中駅ホームを設置してください。折り返しは不要です。"
+        viaStations: ["middle"]
       }
     ],
     stopTicks: 6
