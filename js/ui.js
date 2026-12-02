@@ -389,3 +389,132 @@ export function renderTrainStatus(state) {
     `;
   }).join("");
 }
+
+function findRoute(state, start, goal) {
+  const queue = [start];
+  const previous = new Map([[start, null]]);
+
+  while (queue.length > 0) {
+    const current = queue.shift();
+    if (current === goal) break;
+
+    for (const next of state.edges.flatMap(edge => {
+      const [a, b] = edge.split("|");
+      if (a === current) return [b];
+      if (b === current) return [a];
+      return [];
+    })) {
+      if (previous.has(next)) continue;
+      previous.set(next, current);
+      queue.push(next);
+    }
+  }
+
+  if (!previous.has(goal)) return null;
+
+  const path = [];
+  let current = goal;
+
+  while (current !== null) {
+    path.unshift(current);
+    current = previous.get(current);
+  }
+
+  return path;
+}
+
+export function renderTrainRouteInfo(state, stage) {
+  const id = state.selectedTrainId;
+  if (!id) return "";
+
+  const config = stage.trains.find(train => train.id === id);
+  if (!config) return "";
+
+  const activeTrain = state.trains.find(train => train.id === id);
+  const originStation = stage.stations.find(station =>
+    config.startEdge.includes(station.node)
+  );
+  const destinationStation = stage.stations.find(
+    station => station.node === config.target
+  );
+  const viaStations = (config.viaStations ?? [])
+    .map(stationId => stage.stations.find(station => station.id === stationId))
+    .filter(Boolean);
+
+  const startNode = activeTrain
+    ? activeTrain.toNode
+    : config.startEdge[1];
+
+  const routeStops = [
+    ...viaStations,
+    ...(destinationStation ? [destinationStation] : [])
+  ];
+
+  let currentNode = startNode;
+  let routeConnected = true;
+  const routeDescriptions = [];
+
+  for (const station of routeStops) {
+    const route = findRoute(state, currentNode, station.node);
+
+    if (!route) {
+      routeConnected = false;
+      routeDescriptions.push(`
+        <div class="route-step incomplete">
+          <span class="route-step-marker">!</span>
+          <div>
+            <strong>${escapeAttribute(station.name)}</strong>
+            <small>線路の接続が必要</small>
+          </div>
+        </div>
+      `);
+    } else {
+      const visited = activeTrain?.visitedStops?.includes(station.id);
+      routeDescriptions.push(`
+        <div class="route-step ${visited ? "visited" : ""}">
+          <span class="route-step-marker">${visited ? "✓" : "●"}</span>
+          <div>
+            <strong>${escapeAttribute(station.name)}</strong>
+            <small>${station.type === "intermediate" ? "経由・途中停車" : "到着駅"}</small>
+          </div>
+        </div>
+      `);
+      currentNode = station.node;
+    }
+  }
+
+  const originText = originStation
+    ? originStation.name
+    : `待機線（${config.startEdge[0]} → ${config.startEdge[1]}）`;
+
+  const currentPosition = activeTrain
+    ? `現在位置：${activeTrain.edge.replace("|", " → ")}`
+    : `初期位置：${config.startEdge[0]} → ${config.startEdge[1]}`;
+
+  return `
+    <div class="train-route-heading">
+      <strong>${escapeAttribute(config.label)}の運行経路</strong>
+      <span>${escapeAttribute(id)}</span>
+    </div>
+    <div class="train-route-current">${currentPosition}</div>
+    <div class="route-step">
+      <span class="route-step-marker">1</span>
+      <div>
+        <strong>出発：${escapeAttribute(originText)}</strong>
+        <small>${escapeAttribute(config.startEdge.join(" → "))}</small>
+      </div>
+    </div>
+    <div class="route-step-list">
+      ${routeDescriptions.join("")}
+    </div>
+    ${config.routeGuide ? `
+      <div class="train-route-guide">
+        <strong>建設ガイド</strong>
+        <p>${escapeAttribute(config.routeGuide)}</p>
+      </div>
+    ` : ""}
+    <div class="train-route-status ${routeConnected ? "connected" : "incomplete"}">
+      ${routeConnected ? "現在の線路で経路を確認できます。" : "目的地までの線路がまだつながっていません。"}
+    </div>
+  `;
+}
