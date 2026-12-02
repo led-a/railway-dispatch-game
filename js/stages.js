@@ -12,8 +12,8 @@ function makeLine(startX, endX, y) {
   return edges;
 }
 const MAIN_LINE = [
-  ...makeLine(0, 4, 3),
-  ...makeLine(5, 10, 3)
+  ...makeLine(0, 2, 3),
+  ...makeLine(8, 10, 3)
 ];
 export const STAGES = [
   {
