@@ -81,42 +81,58 @@ export const STAGES = [
   {
     id: 3,
     number: "03",
-    name: "複線と単線区間の信号制御",
-    description: "複線の間にある単線区間を、3本の列車が安全に通過できるように指令しよう。",
-    budget: 24,
+    name: "単線区間の信号制御",
+    description: "左右の側線から本線へ合流する列車A・Bを、中央の単線区間で正面衝突させずに運行しよう。Cは独立した上段の線路を走る。",
+    budget: 30,
     costs: { straight: 1, diagonal: 2, turnout: 2, signal: 2, platform: 3 },
     baseEdges: [
-      ...makeLine(0, 6, 2),
-      ...makeLine(0, 4, 4),
-      ...makeLine(10, 13, 2),
-      ...makeLine(12, 14, 4),
-      ...makeLine(4, 12, 3),
-      makeEdge("4,4", "5,3"),
-      makeEdge("6,2", "7,3"),
-      makeEdge("10,2", "9,3"),
-      makeEdge("12,4", "11,3"),
-      ...makeLine(0, 11, 1),
-      makeEdge("11,1", "12,2"),
-      makeEdge("0,1", "0,2"),
+      ...makeLine(0, 14, 3),
+      ...makeLine(1, 5, 2),
+      makeEdge("4,3", "5,2"),
+      ...makeLine(9, 13, 4),
+      makeEdge("10,3", "9,4"),
+      ...makeLine(0, 14, 0)
     ],
     initialSwitches: {
-      "12,2": "branch"
+      "4,3": "branch",
+      "10,3": "branch"
     },
     stations: [
-      { id: "westUpper", name: "西駅・上り", node: "0,2", type: "terminal", requiredPlatforms: 1 },
-      { id: "westLower", name: "西駅・下り", node: "0,4", type: "terminal", requiredPlatforms: 1 },
-      { id: "eastLower", name: "東駅・下り", node: "14,4", type: "terminal", requiredPlatforms: 1 }
+      { id: "westMain", name: "西駅・本線", node: "0,3", type: "terminal", requiredPlatforms: 1 },
+      { id: "eastMain", name: "東駅・本線", node: "14,3", type: "terminal", requiredPlatforms: 1 },
+      { id: "westSiding", name: "西側線駅", node: "1,2", type: "terminal", requiredPlatforms: 1 },
+      { id: "eastSiding", name: "東側線駅", node: "13,4", type: "terminal", requiredPlatforms: 1 },
+      { id: "westLocal", name: "区間線・西駅", node: "0,0", type: "terminal", requiredPlatforms: 1 },
+      { id: "eastLocal", name: "区間線・東駅", node: "14,0", type: "terminal", requiredPlatforms: 1 }
     ],
     trains: [
-      { id: "A", label: "直通列車A", startEdge: ["0,2", "1,2"], target: "14,4", targetPlatformEdge: makeEdge("13,4", "14,4") },
-      { id: "B", label: "直通列車B", startEdge: ["14,4", "13,4"], target: "0,4", targetPlatformEdge: makeEdge("0,4", "1,4") },
-      { id: "C", label: "区間列車C", startEdge: ["13,2", "12,2"], target: "0,2", targetPlatformEdge: makeEdge("0,1", "0,2") }
+      {
+        id: "A",
+        label: "西行列車A",
+        startEdge: ["13,4", "12,4"],
+        target: "0,3",
+        targetPlatformEdge: makeEdge("0,3", "1,3")
+      },
+      {
+        id: "B",
+        label: "東行列車B",
+        startEdge: ["1,2", "2,2"],
+        target: "14,3",
+        targetPlatformEdge: makeEdge("13,3", "14,3")
+      },
+      {
+        id: "C",
+        label: "区間列車C",
+        startEdge: ["14,0", "13,0"],
+        target: "0,0",
+        targetPlatformEdge: makeEdge("0,0", "1,0")
+      }
     ],
     signalRequirement: {
-      zoneEdges: makeLine(4, 12, 3),
+      zoneEdges: makeLine(4, 10, 3),
       directions: ["east", "west"]
     },
-    hint: "Cは上側の専用線を走るため、中央の単線区間には入りません。AとBは中央の単線区間を反対方向に走るため、その区間の好きな位置に東向き・西向きの信号機を設置して、進行順を調整しましょう。",
+    hint: "Aは右側の側線から本線に合流して西駅へ、Bは左側の側線から本線に合流して東駅へ向かいます。中央の単線区間ではA・Bが向かい合うため、分岐器の間の好きな位置に東向き・西向きの信号機を設置し、片方向ずつ進行させましょう。Cは上段の独立した線路を走ります。分岐器は側線から本線へ合流できるよう、最初から分岐側に設定されています。",
     stopTicks: 6
   },
   {
