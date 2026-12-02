@@ -289,18 +289,38 @@ export function validateLayout(state, stage) {
   if (cost.total > stage.budget) {
     errors.push(`建設コストが上限を超えています（${cost.total}/${stage.budget}）。`);
   }
-  for (const station of stage.stations) {
-    const platform = state.platforms.find(item =>
-      item.stationId === station.id &&
-      state.edges.includes(item.edge)
+  for (const train of stage.trains) {
+    const startEdge = edgeKey(
+      train.startEdge[0],
+      train.startEdge[1]
     );
-    if (!platform) {
-      errors.push(`${station.name}にホームを設置してください。`);
-      continue;
+  
+    if (!state.edges.includes(startEdge)) {
+      errors.push(`${train.label}の出発線路がありません。`);
     }
-    const [a, b] = platform.edge.split("|");
-    if (a !== station.node && b !== station.node) {
-      errors.push(`${station.name}のホームが駅に接していません。`);
+  
+    let currentNode = train.startEdge[1];
+  
+    for (const stationId of train.viaStations ?? []) {
+      const station = stage.stations.find(
+        item => item.id === stationId
+      );
+  
+      if (!station) continue;
+  
+      if (!hasRoute(state, currentNode, station.node)) {
+        errors.push(
+          `${train.label}の経由駅「${station.name}」まで線路がつながっていません。`
+        );
+      }
+  
+      currentNode = station.node;
+    }
+  
+    if (!hasRoute(state, currentNode, train.target)) {
+      errors.push(
+        `${train.label}の目的地まで線路がつながっていません。`
+      );
     }
   }
   for (const train of stage.trains) {
