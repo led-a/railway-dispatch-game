@@ -6,25 +6,42 @@ import {
 } from "./track.js";
 
 export function createTrains(stage) {
-  return stage.trains.map(train => ({
-    id: train.id,
-    label: train.label,
-    position: train.start,
-    previousPosition: null,
-    target: train.target,
-    status: "running",
-    motionState: "発車待ち",
-    steps: 0
-  }));
+  return stage.trains.map(config => {
+    const fromNode = config.startEdge[0];
+    const toNode = config.startEdge[1];
+
+    return {
+      id: config.id,
+      label: config.label,
+      fromNode,
+      toNode,
+      edge: edgeKey(fromNode, toNode),
+      target: config.target,
+      status: "running",
+      motionState: config.delayTicks ? "発車待ち" : "走行中",
+      steps: 0,
+      delayRemaining: config.delayTicks ?? 0,
+      stopRemaining: 0,
+      stoppedAt: null,
+      visitedStops: [...(config.visitedStops ?? [])]
+    };
+  });
 }
+
 function shortestDistance(state, start, goal) {
   const queue = [{ node: start, distance: 0 }];
   const visited = new Set([start]);
+
   while (queue.length > 0) {
     const current = queue.shift();
-    if (current.node === goal) return current.distance;
+
+    if (current.node === goal) {
+      return current.distance;
+    }
+
     for (const next of getNeighbors(state, current.node)) {
       if (visited.has(next)) continue;
+
       visited.add(next);
       queue.push({
         node: next,
@@ -32,12 +49,13 @@ function shortestDistance(state, start, goal) {
       });
     }
   }
+
   return Infinity;
 }
-function getDiagonalBranchNeighbors(state, node) {
-  const current = parseNode(node);
 
+function getBranchNeighbor(state, node) {
   return getNeighbors(state, node).filter(next => {
+    const current = parseNode(node);
     const point = parseNode(next);
     const edge = edgeKey(node, next);
 
@@ -67,162 +85,156 @@ function getTurnoutAxis(node, mainNeighbors) {
   return null;
 }
 
-function getNextNode(state, train) {
-  const neighbors = getNeighbors(state, train.position);
+function chooseBestNeighbor(state, candidates, target) {
+  return candidates
+    .map(node => ({
+      node,
+      distance: shortestDistance(state, node, target)
+    }))
+    .filter(item => Number.isFinite(item.distance))
+    .sort((a, b) => a.distance - b.distance)[0]?.node ?? null;
+}
 
-  if (neighbors.length === 0) {
-    return { node: null };
+function getNextNode(state, train) {
+  const currentNode = train.toNode;
+  const previousNode = train.fromNode;
+
+  if (currentNode === train.target) {
+    return { arrived: true };
   }
 
-  const current = parseNode(train.position);
-  const previous = train.previousPosition;
+  const neighbors = getNeighbors(state, currentNode);
 
-  if (previous && getSwitchNodes(state).includes(train.position)) {
-    const branchNeighbors = getDiagonalBranchNeighbors(
-      state,
-      train.position
+  if (neighbors.length === 0) {
+    return {
+      gameOver: true,
+      reason: `${train.label}の前方で線路が途切れ、運行不能になりました。`
+    };
+  }
+
+  const isSwitch = getSwitchNodes(state).includes(currentNode);
+
+  if (isSwitch) {
+    const branchNeighbors = getBranchNeighbor(state, currentNode);
+
+    if (branchNeighbors.length !== 1) {
+      return {
+        gameOver: true,
+        reason: `${train.label}が正常でない分岐器に進入しました。`
+      };
+    }
+
+    const branchNode = branchNeighbors[0];
+    const mainNeighbors = neighbors.filter(
+      node => node !== branchNode
     );
 
-    if (branchNeighbors.length === 1) {
-      const branchNode = branchNeighbors[0];
-      const mainNeighbors = neighbors.filter(
-        node => node !== branchNode
-      );
+    const axis = getTurnoutAxis(currentNode, mainNeighbors);
 
-      const axis = getTurnoutAxis(
-        train.position,
-        mainNeighbors
-      );
+    if (!axis) {
+      return {
+        gameOver: true,
+        reason: `${train.label}が正常でない分岐器に進入しました。`
+      };
+    }
 
-      if (!axis) {
+    const setting = state.switches[currentNode] ?? "main";
+
+    if (previousNode === branchNode) {
+      if (setting !== "branch") {
         return {
           gameOver: true,
-          reason: `${train.label}が異常な分岐器に進入しました。`
+          reason: `${train.label}が直進側に開いた分岐器へ進入し、脱線しました。`
         };
       }
 
-      const branchDirection =
-        Math.sign(parseNode(branchNode)[axis] - current[axis]);
+      const next = chooseBestNeighbor(
+        state,
+        mainNeighbors,
+        train.target
+      );
 
-      if (previous === branchNode) {
-        if ((state.switches[train.position] ?? "main") !== "branch") {
-          return {
-            gameOver: true,
-            reason: `${train.label}が直進側に開いた分岐器へ分岐線側から進入し、脱線しました。`
-          };
-        }
-      
-        const exits = mainNeighbors
-          .map(node => ({
-            node,
-            distance: shortestDistance(state, node, train.target)
-          }))
-          .sort((a, b) => a.distance - b.distance);
-      
+      if (!next) {
         return {
-          node: exits[0]?.node ?? null
+          gameOver: true,
+          reason: `${train.label}の分岐器の先に線路がありません。`
         };
       }
 
-      if (mainNeighbors.includes(previous)) {
-        const previousPoint = parseNode(previous);
-        const approachDirection =
-          Math.sign(current[axis] - previousPoint[axis]);
-
-        if (state.switches[train.position] === "branch") {
-          // 分岐方向に進入する場合は分岐線へ
-          if (approachDirection === branchDirection) {
-            return { node: branchNode };
-          }
-
-          // 分岐器の開いていない側から進入した
-          return {
-            gameOver: true,
-            reason: `${train.label}が分岐側に開いた分岐器へ逆方向から進入し、脱線しました。`
-          };
-        }
-
-        // 直進側なら本線をそのまま進む
-        return {
-          node: mainNeighbors.find(node => node !== previous) ?? null
-        };
-      }
+      return { node: next };
     }
+
+    if (!mainNeighbors.includes(previousNode)) {
+      return {
+        gameOver: true,
+        reason: `${train.label}が分岐器の不正な方向から進入しました。`
+      };
+    }
+
+    const previousPoint = parseNode(previousNode);
+    const currentPoint = parseNode(currentNode);
+    const branchPoint = parseNode(branchNode);
+
+    const approachDirection = Math.sign(
+      currentPoint[axis] - previousPoint[axis]
+    );
+
+    const branchDirection = Math.sign(
+      branchPoint[axis] - currentPoint[axis]
+    );
+
+    if (setting === "branch") {
+      if (approachDirection !== branchDirection) {
+        return {
+          gameOver: true,
+          reason: `${train.label}が分岐側に開いた分岐器へ逆方向から進入し、脱線しました。`
+        };
+      }
+
+      return { node: branchNode };
+    }
+
+    const candidates = mainNeighbors.filter(
+      node => node !== previousNode
+    );
+
+    const next = chooseBestNeighbor(
+      state,
+      candidates,
+      train.target
+    );
+
+    if (!next) {
+      return {
+        gameOver: true,
+        reason: `${train.label}の前方で線路が途切れました。`
+      };
+    }
+
+    return { node: next };
   }
 
   const candidates = neighbors.filter(
-    node => node !== previous
+    node => node !== previousNode
   );
 
-  if (candidates.length === 0) {
-    return { node: null };
-  }
+  const next = chooseBestNeighbor(
+    state,
+    candidates,
+    train.target
+  );
 
-  const next = candidates
-    .map(node => ({
-      node,
-      distance: shortestDistance(state, node, train.target)
-    }))
-    .sort((a, b) => a.distance - b.distance)[0].node;
+  if (!next) {
+    return {
+      gameOver: true,
+      reason: `${train.label}の前方で線路が途切れ、脱線しました。`
+    };
+  }
 
   return { node: next };
 }
 
-function getTurnoutEntryError(state, fromNode, toNode, train) {
-  if (!getSwitchNodes(state).includes(toNode)) {
-    return null;
-  }
-
-  const neighbors = getNeighbors(state, toNode);
-  const branchNeighbors = getDiagonalBranchNeighbors(state, toNode);
-
-  if (branchNeighbors.length !== 1) return null;
-
-  const branchNode = branchNeighbors[0];
-  const mainNeighbors = neighbors.filter(
-    node => node !== branchNode
-  );
-
-  const setting = state.switches[toNode] ?? "main";
-
-  if (fromNode === branchNode) {
-    if (setting !== "branch") {
-      return `${train.label}が直進側に開いた分岐器へ分岐線側から進入し、脱線しました。`;
-    }
-
-    return null;
-  }
-
-  if (!mainNeighbors.includes(fromNode)) return null;
-  if (setting !== "branch") return null;
-
-  const axis = getTurnoutAxis(toNode, mainNeighbors);
-  if (!axis) return null;
-
-  const turnoutPoint = parseNode(toNode);
-  const fromPoint = parseNode(fromNode);
-  const branchPoint = parseNode(branchNode);
-
-  const approachDirection =
-    Math.sign(turnoutPoint[axis] - fromPoint[axis]);
-
-  const branchDirection =
-    Math.sign(branchPoint[axis] - turnoutPoint[axis]);
-
-  if (approachDirection !== branchDirection) {
-    return `${train.label}が分岐側に開いた分岐器へ逆方向から進入し、脱線しました。`;
-  }
-
-  return null;
-}
-
-function finishWithDerailment(state, train, reason, nextNode = null) {
-  if (nextNode) {
-    train.previousPosition = train.position;
-    train.position = nextNode;
-    train.steps++;
-  }
-
+function finishWithDerailment(state, train, reason) {
   train.status = "crashed";
   train.motionState = "脱線";
 
@@ -239,8 +251,9 @@ function finishWithDerailment(state, train, reason, nextNode = null) {
 
 function finishWithCollision(state, trains, reason, moves = []) {
   for (const move of moves) {
-    move.train.previousPosition = move.train.position;
-    move.train.position = move.nextNode;
+    move.train.fromNode = move.train.toNode;
+    move.train.toNode = move.nextNode;
+    move.train.edge = move.edge;
     move.train.steps++;
   }
 
@@ -260,12 +273,68 @@ function finishWithCollision(state, trains, reason, moves = []) {
   };
 }
 
-export function tickTrains(state) {
+function getPlatformStation(stage, edge, train) {
+  return stage.stations.find(station =>
+    station.type === "intermediate" &&
+    station.platformEdges.includes(edge) &&
+    !train.visitedStops.includes(station.id)
+  );
+}
+
+function moveTrain(train, nextNode, nextEdge, stage) {
+  train.fromNode = train.toNode;
+  train.toNode = nextNode;
+  train.edge = nextEdge;
+  train.steps++;
+
+  if (train.toNode === train.target) {
+    train.status = "arrived";
+    train.motionState = "到着";
+    return;
+  }
+
+  const station = getPlatformStation(stage, nextEdge, train);
+
+  if (station) {
+    train.status = "stopped";
+    train.motionState = "停車中";
+    train.stopRemaining = station.stopTicks ?? stage.stopTicks ?? 6;
+    train.stoppedAt = station.id;
+    train.visitedStops.push(station.id);
+    return;
+  }
+
+  train.motionState = "走行中";
+}
+
+export function tickTrains(state, stage) {
   const plans = new Map();
   let waitingCount = 0;
 
   for (const train of state.trains) {
-    if (train.status !== "running") continue;
+    if (train.status === "arrived" || train.status === "crashed") {
+      continue;
+    }
+
+    if (train.status === "stopped") {
+      train.stopRemaining--;
+
+      if (train.stopRemaining <= 0) {
+        train.status = "running";
+        train.motionState = "発車";
+        train.stoppedAt = null;
+      } else {
+        train.motionState = "停車中";
+      }
+
+      continue;
+    }
+
+    if (train.delayRemaining > 0) {
+      train.delayRemaining--;
+      train.motionState = "発車待ち";
+      continue;
+    }
 
     const route = getNextNode(state, train);
 
@@ -277,16 +346,25 @@ export function tickTrains(state) {
       );
     }
 
-    const nextNode = route.node;
-
-    if (!nextNode) {
-      train.motionState = "進路なし";
-      waitingCount++;
+    if (route.arrived) {
+      train.status = "arrived";
+      train.motionState = "到着";
       continue;
     }
 
-    const signal = state.signals.find(item =>
-      item.edge === edgeKey(train.position, nextNode)
+    const nextNode = route.node;
+    const nextEdge = edgeKey(train.toNode, nextNode);
+
+    if (!state.edges.includes(nextEdge)) {
+      return finishWithDerailment(
+        state,
+        train,
+        `${train.label}が線路のない場所へ進もうとして脱線しました。`
+      );
+    }
+
+    const signal = state.signals.find(
+      item => item.edge === nextEdge
     );
 
     if (signal && signal.aspect === "red") {
@@ -295,107 +373,72 @@ export function tickTrains(state) {
       continue;
     }
 
-    const turnoutError = getTurnoutEntryError(
-      state,
-      train.position,
+    plans.set(train.id, {
+      train,
       nextNode,
-      train
+      edge: nextEdge
+    });
+
+    train.motionState = "走行中";
+  }
+
+  const moving = [...plans.values()];
+
+  for (let i = 0; i < moving.length; i++) {
+    for (let j = i + 1; j < moving.length; j++) {
+      const a = moving[i];
+      const b = moving[j];
+
+      if (a.edge === b.edge) {
+        return finishWithCollision(
+          state,
+          [a.train, b.train],
+          `${a.train.label}と${b.train.label}が同じ線路区間に進入し、衝突しました。`,
+          [a, b]
+        );
+      }
+
+      if (a.nextNode === b.nextNode) {
+        return finishWithCollision(
+          state,
+          [a.train, b.train],
+          `${a.train.label}と${b.train.label}が同じ地点に同時に進入し、衝突しました。`,
+          [a, b]
+        );
+      }
+    }
+  }
+
+  for (const move of moving) {
+    for (const other of state.trains) {
+      if (other.id === move.train.id) continue;
+      if (other.status === "arrived" || other.status === "crashed") continue;
+
+      if (move.edge === other.edge) {
+        return finishWithCollision(
+          state,
+          [move.train, other],
+          `${move.train.label}が${other.label}のいる線路区間に進入し、衝突しました。`,
+          [move]
+        );
+      }
+    }
+  }
+
+  for (const move of moving) {
+    moveTrain(
+      move.train,
+      move.nextNode,
+      move.edge,
+      stage
     );
-
-    if (turnoutError) {
-      return finishWithDerailment(
-        state,
-        train,
-        turnoutError,
-        nextNode
-      );
-    }
-
-    plans.set(train.id, nextNode);
-    train.motionState = "走行中";
-  }
-
-  const activeTrains = state.trains.filter(
-    train => train.status === "running" || train.status === "arrived"
-  );
-
-  for (let i = 0; i < activeTrains.length; i++) {
-    for (let j = i + 1; j < activeTrains.length; j++) {
-      const trainA = activeTrains[i];
-      const trainB = activeTrains[j];
-
-      const nextA = plans.get(trainA.id);
-      const nextB = plans.get(trainB.id);
-
-      // 同じマスに同時に進入する
-      if (nextA && nextB && nextA === nextB) {
-        return finishWithCollision(
-          state,
-          [trainA, trainB],
-          `${trainA.label}と${trainB.label}が同じマス（${nextA}）に同時に進入し、正面衝突しました。`,
-          [
-            { train: trainA, nextNode: nextA },
-            { train: trainB, nextNode: nextB }
-          ]
-        );
-      }
-
-      // 同じ線路区間を逆方向に通過する
-      if (
-        nextA &&
-        nextB &&
-        nextA === trainB.position &&
-        nextB === trainA.position
-      ) {
-        return finishWithCollision(
-          state,
-          [trainA, trainB],
-          `${trainA.label}と${trainB.label}が同じ線路区間を逆方向に進み、正面衝突しました。`
-        );
-      }
-
-      // 停止中の列車がいるマスに進入する
-      if (nextA && !nextB && nextA === trainB.position) {
-        return finishWithCollision(
-          state,
-          [trainA, trainB],
-          `${trainA.label}が停止中の${trainB.label}に衝突しました。`,
-          [{ train: trainA, nextNode: nextA }]
-        );
-      }
-
-      if (nextB && !nextA && nextB === trainA.position) {
-        return finishWithCollision(
-          state,
-          [trainA, trainB],
-          `${trainB.label}が停止中の${trainA.label}に衝突しました。`,
-          [{ train: trainB, nextNode: nextB }]
-        );
-      }
-    }
-  }
-
-  // 衝突がなければ列車を進める
-  for (const train of state.trains) {
-    if (!plans.has(train.id)) continue;
-
-    const nextNode = plans.get(train.id);
-
-    train.previousPosition = train.position;
-    train.position = nextNode;
-    train.steps++;
-    train.motionState = "走行中";
-
-    if (train.position === train.target) {
-      train.status = "arrived";
-      train.motionState = "到着";
-    }
   }
 
   state.elapsedTicks++;
   state.waitCount += waitingCount;
 
   return {
+    gameOver: false,
     allArrived:
       state.trains.length > 0 &&
       state.trains.every(train => train.status === "arrived"),
