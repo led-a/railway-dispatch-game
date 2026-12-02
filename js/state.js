@@ -23,10 +23,8 @@ export function createInitialState(stage) {
     addedEdges: [],
     signals: [],
     switches: {},
-    stations: stage.stations.map(station => ({
-      ...station,
-      platformEdges: [...station.platformEdges]
-    })),
+    stations: stage.stations.map(station => ({ ...station })),
+    platforms: [],
     trains: [],
     selectedNode: null,
     activeTool: "track",
