@@ -1111,3 +1111,23 @@ h3 {
 .train-route-status.incomplete {
   color: var(--danger);
 }
+.route-close-button {
+  width: 29px;
+  min-width: 29px;
+  min-height: 29px;
+  padding: 0;
+  margin-left: auto;
+  background: #ffffff;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  box-shadow: none;
+  color: var(--text-muted);
+  font-size: 19px;
+  line-height: 1;
+}
+.route-close-button:hover {
+  background: #fff1ef;
+  border-color: #e8b9b2;
+  color: var(--danger);
+  box-shadow: none;
+}
