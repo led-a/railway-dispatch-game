@@ -18,7 +18,8 @@ import {
   renderBuildStats,
   renderSwitchControls,
   renderSignalControls,
-  renderTrainStatus
+  renderTrainStatus,
+  renderTrainRouteInfo
 } from "./ui.js";
 
 let stage = getStage(1);
@@ -51,7 +52,8 @@ const elements = {
   resultRestartButton: document.querySelector("#resultRestartButton"),
   stageRules: document.querySelector("#stageRules"),
   stageFooterLabel: document.querySelector("#stageFooterLabel"),
-  nextStageButton: document.querySelector("#nextStageButton")
+  nextStageButton: document.querySelector("#nextStageButton"),
+  trainRouteInfo: document.querySelector("#trainRouteInfo")
 };
 
 function setMessage(message, type = "") {
@@ -161,6 +163,8 @@ function render() {
   elements.runButton.textContent = state.running ? "Ⅱ 一時停止" : "▶ 運行開始";
   elements.stepButton.disabled = state.running;
   elements.message.textContent = state.message;
+  elements.trainRouteInfo.innerHTML = renderTrainRouteInfo(state, stage);
+  elements.trainRouteInfo.hidden = !state.selectedTrainId;
   updateToolButtons();
   if (state.phase === "result") renderResult();
 }
@@ -298,10 +302,26 @@ function handleEdgeClick(edge) {
 function handleBoardClick(event) {
   const target = event.target instanceof Element ? event.target : null;
   if (!target) return;
+
+  const trainMarker = target.closest("[data-train-id]");
   const signalMarker = target.closest("[data-signal-id]");
   const switchMarker = target.closest("[data-switch-id]");
   const edgeMarker = target.closest("[data-edge]");
   const nodeMarker = target.closest("[data-node]");
+
+  if (trainMarker) {
+    const id = trainMarker.dataset.trainId;
+    state.selectedTrainId = state.selectedTrainId === id ? null : id;
+    if (state.selectedTrainId) {
+      const train = stage.trains.find(item => item.id === id);
+      setMessage(`${train.label}の運行経路を表示しています。`);
+    } else {
+      setMessage("車両の経路表示を閉じました。");
+    }
+    render();
+    return;
+  }
+
   if (state.phase === "operation") {
     if (signalMarker) {
       toggleSignal(signalMarker.dataset.signalId);
@@ -310,18 +330,24 @@ function handleBoardClick(event) {
     if (switchMarker) toggleSwitch(switchMarker.dataset.switchId);
     return;
   }
+
   if (state.phase !== "build") return;
+
   if (state.activeTool === "erase" && signalMarker) {
     const result = removeSignal(state, signalMarker.dataset.signalId);
     setMessage(result.message, result.ok ? "success" : "error");
     render();
     return;
   }
+
   if (edgeMarker) {
     handleEdgeClick(edgeMarker.dataset.edge);
     return;
   }
-  if (nodeMarker) handleNodeClick(nodeMarker.dataset.node);
+
+  if (nodeMarker) {
+    handleNodeClick(nodeMarker.dataset.node);
+  }
 }
 
 function addSampleLayout() {
