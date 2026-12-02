@@ -42,23 +42,86 @@ function getLineCoordinates(edge, offset = 0) {
 function renderStations(state) {
   const platforms = [];
   const labels = [];
+
   for (const platform of state.platforms) {
     if (!state.edges.includes(platform.edge)) continue;
+
+    const station = state.stations.find(
+      item => item.id === platform.stationId
+    );
+    if (!station) continue;
+
+    const [a, b] = platform.edge.split("|");
     const line = getLineCoordinates(platform.edge, 13);
+    const stationPoint = getPoint(station.node);
+    const connectedPoint = station.node === a
+      ? getPoint(a)
+      : getPoint(b);
+    const platformEnd = station.node === a
+      ? { x: line.x1, y: line.y1 }
+      : { x: line.x2, y: line.y2 };
+
+    const normalX = (line.x1 - getPoint(a).x) / 13;
+    const normalY = (line.y1 - getPoint(a).y) / 13;
+    const labelX = (line.x1 + line.x2) / 2 + normalX * 20;
+    const labelY = (line.y1 + line.y2) / 2 + normalY * 20;
+
     platforms.push(`
-      <line class="platform-line" x1="${line.x1}" y1="${line.y1}" x2="${line.x2}" y2="${line.y2}" />
-      <line class="platform-edge" x1="${line.x1}" y1="${line.y1}" x2="${line.x2}" y2="${line.y2}" />
-    `);
-  }
-  for (const station of state.stations) {
-    const point = getPoint(station.node);
-    labels.push(`
-      <g class="station-marker">
-        <circle cx="${point.x}" cy="${point.y - 25}" r="4" />
-        <text class="station-label" x="${point.x}" y="${point.y - 32}">${escapeAttribute(station.name)}</text>
+      <g class="platform-group">
+        <line
+          class="platform-connector"
+          x1="${connectedPoint.x}"
+          y1="${connectedPoint.y}"
+          x2="${platformEnd.x}"
+          y2="${platformEnd.y}"
+        />
+        <line
+          class="platform-line"
+          x1="${line.x1}"
+          y1="${line.y1}"
+          x2="${line.x2}"
+          y2="${line.y2}"
+        />
+        <line
+          class="platform-edge"
+          x1="${line.x1}"
+          y1="${line.y1}"
+          x2="${line.x2}"
+          y2="${line.y2}"
+        />
+        <text
+          class="platform-label"
+          x="${labelX}"
+          y="${labelY}"
+        >${escapeAttribute(station.name)}ホーム</text>
       </g>
     `);
   }
+
+  for (const station of state.stations) {
+    const point = getPoint(station.node);
+    const hasPlatform = state.platforms.some(
+      platform => platform.stationId === station.id &&
+      state.edges.includes(platform.edge)
+    );
+
+    labels.push(`
+      <g class="station-marker ${hasPlatform ? "has-platform" : "no-platform"}">
+        <circle cx="${point.x}" cy="${point.y - 25}" r="5" />
+        <text
+          class="station-label"
+          x="${point.x}"
+          y="${point.y - 34}"
+        >${escapeAttribute(station.name)}</text>
+        <text
+          class="station-platform-status"
+          x="${point.x}"
+          y="${point.y - 12}"
+        >${hasPlatform ? "ホーム設置済" : "ホーム未設置"}</text>
+      </g>
+    `);
+  }
+
   return `
     <g class="platforms">${platforms.join("")}</g>
     <g class="stations">${labels.join("")}</g>
