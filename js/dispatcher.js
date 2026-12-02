@@ -36,11 +36,13 @@ function getBlockedEdges(state, train) {
   const blocked = new Set();
   for (const other of state.trains) {
     if (other.id === train.id || other.status === "crashed") continue;
-    const stationary = other.status === "arrived" || other.status === "stopped" ||
-      other.motionState === "停止信号" || other.motionState === "発車待ち" ||
-      other.motionState === "発車" || other.motionState === "ホーム満線" ||
-      String(other.motionState ?? "").includes("進路上") || String(other.motionState ?? "").includes("ホーム");
-    if (stationary) blocked.add(other.occupiedPlatformEdge ?? other.edge);
+    const stationary =
+      other.status === "arrived" ||
+      other.status === "stopped" ||
+      other.delayRemaining > 0;
+    if (stationary) {
+      blocked.add(other.occupiedPlatformEdge ?? other.edge);
+    }
   }
   return blocked;
 }
@@ -291,7 +293,38 @@ export function tickTrains(state, stage) {
     train.motionState = "走行中";
   }
   let moving = [...plans.values()];
-  const blockedMoveIds = new Set();
+  for (let i = 0; i < moving.length; i++) {
+    for (let j = i + 1; j < moving.length; j++) {
+      const a = moving[i];
+      const b = moving[j];
+      if (a.edge === b.train.edge && b.edge === a.train.edge) {
+        return finishWithCollision(
+          state,
+          [a.train, b.train],
+          `${a.train.label}と${b.train.label}が互いの線路区間へ進入し、衝突しました。`,
+          [a, b]
+        );
+      }
+    }
+  }
+  while (true) {
+    const movingIds = new Set(moving.map(move => move.train.id));
+    const blockedMoves = moving.filter(move =>
+      state.trains.some(other =>
+        other.id !== move.train.id &&
+        other.status !== "crashed" &&
+        !movingIds.has(other.id) &&
+        move.edge === (other.occupiedPlatformEdge ?? other.edge)
+      )
+    );
+    if (blockedMoves.length === 0) break;
+    const blockedIds = new Set(blockedMoves.map(move => move.train.id));
+    for (const move of blockedMoves) {
+      move.train.motionState = "進路上がふさがっています。";
+      waitingCount++;
+    }
+    moving = moving.filter(move => !blockedIds.has(move.train.id));
+  }
   for (let i = 0; i < moving.length; i++) {
     for (let j = i + 1; j < moving.length; j++) {
       const a = moving[i];
@@ -320,15 +353,6 @@ export function tickTrains(state, stage) {
       }
       if (a.nextNode === b.nextNode && !hasSeparatePlatforms(state, a, b)) {
         return finishWithCollision(state, [a.train, b.train], `${a.train.label}と${b.train.label}が同じ場所に同時に進入し、衝突しました。`, [a, b]);
-      }
-    }
-  }
-  const movingIds = new Set(moving.map(move => move.train.id));
-  for (const move of moving) {
-    for (const other of state.trains) {
-      if (other.id === move.train.id || other.status === "crashed" || movingIds.has(other.id)) continue;
-      if (move.edge === other.edge) {
-        return finishWithCollision(state, [move.train, other], `${move.train.label}が${other.label}のいる線路区間に進入し、衝突しました。`, [move]);
       }
     }
   }
