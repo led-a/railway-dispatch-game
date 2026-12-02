@@ -27,13 +27,14 @@
         <div class="section-heading">
           <div>
             <div class="eyebrow" id="stageNumber">STAGE 01</div>
-            <h1 id="stageTitle">交換設備を建設せよ</h1>
-            <p id="stageDescription">途切れた本線をつなぎ、列車交換用の線路を建設しよう。</p>
+            <h1 id="stageTitle">複線の基本</h1>
+            <p id="stageDescription">上り線と下り線をそれぞれつなぎ、2本の列車を別々の線路で走らせよう。</p>
           </div>
         </div>
         <div class="board-wrapper">
-          <svg id="trackBoard" viewBox="0 0 600 420" role="img" aria-label="線路配置図"></svg>
+          <svg id="trackBoard" viewBox="0 0 840 420" role="img" aria-label="線路配置図"></svg>
         </div>
+        <div class="board-scroll-note">盤面は横にスクロールできます</div>
         <div class="legend">
           <span><i class="legend-line"></i>既設線路</span>
           <span><i class="legend-line legend-added"></i>追加線路</span>
@@ -55,31 +56,19 @@
           <div class="tool-list">
             <button class="tool-button active" data-tool="track">
               <span class="tool-icon">╱</span>
-              <span>
-                <strong>線路を敷設</strong>
-                <small>2地点を選択して線路を追加</small>
-              </span>
+              <span><strong>線路を敷設</strong><small>2地点を選択して線路を追加</small></span>
             </button>
             <button class="tool-button" data-tool="platform">
               <span class="tool-icon">▤</span>
-              <span>
-                <strong>ホームを設置</strong>
-                <small>駅に接する線路をタップして設置</small>
-              </span>
+              <span><strong>ホームを設置</strong><small>駅に接する線路をタップ。複数設置可能</small></span>
             </button>
             <button class="tool-button" data-tool="signal">
               <span class="tool-icon">🚦</span>
-              <span>
-                <strong>信号機を設置</strong>
-                <small>線路をタップして設置</small>
-              </span>
+              <span><strong>信号機を設置</strong><small>線路をタップして設置</small></span>
             </button>
             <button class="tool-button" data-tool="erase">
               <span class="tool-icon">⌫</span>
-              <span>
-                <strong>撤去</strong>
-                <small>ホーム・追加線路・信号機を削除</small>
-              </span>
+              <span><strong>撤去</strong><small>ホーム・追加線路・信号機を削除</small></span>
             </button>
           </div>
           <div class="selected-info">
@@ -96,10 +85,7 @@
         </section>
         <section id="operationPanel" class="control-card" hidden>
           <div class="card-heading">
-            <div>
-              <div class="eyebrow">OPERATION</div>
-              <h2>運行指令</h2>
-            </div>
+            <div><div class="eyebrow">OPERATION</div><h2>運行指令</h2></div>
             <span class="live-badge">LIVE</span>
           </div>
           <p class="panel-description">分岐器と信号機を操作して、列車を安全に運行させよう。</p>
@@ -126,7 +112,7 @@
     </main>
     <footer class="footer">
       <span>Railway Dispatcher</span>
-      <span id="stageFooterLabel">STAGE 01 : 交換設備を建設せよ</span>
+      <span id="stageFooterLabel">STAGE 01 : 複線の基本</span>
     </footer>
   </div>
   <script type="module" src="js/main.js"></script>

@@ -1,15 +1,8 @@
-import {
-  getNeighbors,
-  getSwitchNodes,
-  edgeKey,
-  parseNode
-} from "./track.js";
-
+import { getNeighbors, getSwitchNodes, edgeKey, parseNode } from "./track.js";
 export function createTrains(stage) {
   return stage.trains.map(config => {
     const fromNode = config.startEdge[0];
     const toNode = config.startEdge[1];
-
     return {
       id: config.id,
       label: config.label,
@@ -17,266 +10,163 @@ export function createTrains(stage) {
       toNode,
       edge: edgeKey(fromNode, toNode),
       target: config.target,
-      requiredStops: (config.viaStations ?? [])
-        .map(stationId => {
-          const station = stage.stations.find(
-            item => item.id === stationId
-          );
-          return station
-            ? {
-                id: station.id,
-                node: station.node,
-                name: station.name
-              }
-            : null;
-        })
-        .filter(Boolean),
+      targetPlatformEdge: config.targetPlatformEdge ?? null,
+      requiredStops: (config.viaStations ?? []).map(stationId => {
+        const station = stage.stations.find(item => item.id === stationId);
+        return station ? { id: station.id, node: station.node, name: station.name } : null;
+      }).filter(Boolean),
       status: "running",
       motionState: config.delayTicks ? "発車待ち" : "走行中",
       steps: 0,
       delayRemaining: config.delayTicks ?? 0,
       stopRemaining: 0,
       stoppedAt: null,
-      visitedStops: [...(config.visitedStops ?? [])]
+      visitedStops: [...(config.visitedStops ?? [])],
+      occupiedPlatformEdge: null
     };
   });
 }
-
 function getNextRequiredStop(train) {
-  return (train.requiredStops ?? []).find(
-    station => !train.visitedStops.includes(station.id)
-  ) ?? null;
+  return (train.requiredStops ?? []).find(station => !train.visitedStops.includes(station.id)) ?? null;
 }
-
 function getRouteTarget(train) {
   return getNextRequiredStop(train)?.node ?? train.target;
 }
-
-function shortestDistance(state, start, goal, blockedNode = null) {
+function getBlockedEdges(state, train) {
+  const blocked = new Set();
+  for (const other of state.trains) {
+    if (other.id === train.id || other.status === "crashed") continue;
+    const stationary = other.status === "arrived" || other.status === "stopped" ||
+      other.motionState === "停止信号" || other.motionState === "発車待ち" ||
+      other.motionState === "発車" || other.motionState === "ホーム満線" ||
+      String(other.motionState ?? "").includes("進路上") || String(other.motionState ?? "").includes("ホーム");
+    if (stationary) blocked.add(other.occupiedPlatformEdge ?? other.edge);
+  }
+  return blocked;
+}
+function shortestDistance(state, start, goal, blockedNode = null, blockedEdges = new Set(), goalPlatformEdges = null) {
   if (start === goal) return 0;
   const queue = [{ node: start, distance: 0 }];
   const visited = new Set([start]);
-
   while (queue.length > 0) {
     const current = queue.shift();
-
-    for (const next of getNeighbors(state, current.node)) {
-      if (next === blockedNode || visited.has(next)) continue;
+    for (const edge of state.edges) {
+      if (blockedEdges.has(edge)) continue;
+      const [a, b] = edge.split("|");
+      const next = a === current.node ? b : b === current.node ? a : null;
+      if (!next || next === blockedNode || visited.has(next)) continue;
+      if (next === goal && goalPlatformEdges && !goalPlatformEdges.has(edge)) continue;
       if (next === goal) return current.distance + 1;
       visited.add(next);
-      queue.push({
-        node: next,
-        distance: current.distance + 1
-      });
+      queue.push({ node: next, distance: current.distance + 1 });
     }
   }
   return Infinity;
 }
-
 function getBranchNeighbor(state, node) {
   const current = parseNode(node);
   return getNeighbors(state, node).filter(next => {
     const point = parseNode(next);
-    return Math.abs(point.x - current.x) === 1 &&
-      Math.abs(point.y - current.y) === 1;
+    return Math.abs(point.x - current.x) === 1 && Math.abs(point.y - current.y) === 1;
   });
 }
-
 function getTurnoutAxis(node, mainNeighbors) {
   const current = parseNode(node);
-
   if (mainNeighbors.length !== 2) return null;
-
   const points = mainNeighbors.map(parseNode);
-
-  if (points.every(point => point.y === current.y)) {
-    return "x";
-  }
-
-  if (points.every(point => point.x === current.x)) {
-    return "y";
-  }
-
+  if (points.every(point => point.y === current.y)) return "x";
+  if (points.every(point => point.x === current.x)) return "y";
   return null;
 }
-
-function chooseBestNeighbor(state, candidates, target, blockedNode = null) {
-  return candidates
-    .map(node => ({
-      node,
-      distance: shortestDistance(state, node, target, blockedNode)
-    }))
-    .filter(item => Number.isFinite(item.distance))
-    .sort((a, b) => a.distance - b.distance)[0]?.node ?? null;
+function chooseBestNeighbor(state, candidates, target, blockedNode, blockedEdges, goalPlatformEdges) {
+  return candidates.map(node => ({
+    node,
+    distance: shortestDistance(state, node, target, blockedNode, blockedEdges, goalPlatformEdges)
+  })).filter(item => Number.isFinite(item.distance)).sort((a, b) => a.distance - b.distance)[0]?.node ?? null;
 }
-
-function getNextNode(state, train) {
+function getStationForTarget(stage, train, requiredStop) {
+  if (requiredStop) return stage.stations.find(station => station.id === requiredStop.id) ?? null;
+  return stage.stations.find(station => station.node === train.target) ?? null;
+}
+function getPlatformEdgesForStation(state, station, blockedEdges, requiredEdge = null) {
+  if (!station) return null;
+  return new Set(state.platforms.filter(platform =>
+    platform.stationId === station.id && !blockedEdges.has(platform.edge) && (!requiredEdge || platform.edge === requiredEdge)
+  ).map(platform => platform.edge));
+}
+function getNextNode(state, train, stage) {
   const currentNode = train.toNode;
   const previousNode = train.fromNode;
-  const target = getRouteTarget(train);
   const requiredStop = getNextRequiredStop(train);
-
-  if (
-    currentNode === train.target &&
-    !requiredStop
-  ) {
-    return { arrived: true };
-  }
-
+  const target = getRouteTarget(train);
+  if (currentNode === train.target && !requiredStop) return { arrived: true };
   if (currentNode === target) {
-    return {
-      gameOver: true,
-      reason: `${train.label}が経由駅に停車できませんでした。`
-    };
+    return { gameOver: true, reason: `${train.label}が経由駅に停車できませんでした。` };
   }
-
   const neighbors = getNeighbors(state, currentNode);
-
   if (neighbors.length === 0) {
-    return {
-      gameOver: true,
-      reason: `${train.label}の前方で線路が途切れ、運行不能になりました。`
-    };
+    return { gameOver: true, reason: `${train.label}の前方で線路が途切れ、運行不能になりました。` };
   }
-
+  const blockedEdges = getBlockedEdges(state, train);
+  const station = getStationForTarget(stage, train, requiredStop);
+  const requiredPlatformEdge = station && !requiredStop ? train.targetPlatformEdge : null;
+  const allGoalPlatforms = station
+    ? new Set(state.platforms.filter(platform => platform.stationId === station.id && (!requiredPlatformEdge || platform.edge === requiredPlatformEdge)).map(platform => platform.edge))
+    : null;
+  const freeGoalPlatforms = getPlatformEdgesForStation(state, station, blockedEdges, requiredPlatformEdge);
+  if (allGoalPlatforms?.size && freeGoalPlatforms?.size === 0) {
+    return { wait: true, reason: `${station.name}のホームが使用中です。` };
+  }
+  const goalPlatformEdges = freeGoalPlatforms?.size ? freeGoalPlatforms : null;
+  const noRouteResult = () => {
+    const routeWithoutBlocks = shortestDistance(state, currentNode, target, null, new Set(), goalPlatformEdges);
+    return Number.isFinite(routeWithoutBlocks)
+      ? { wait: true, reason: `${train.label}の進路上がふさがっています。` }
+      : { gameOver: true, reason: `${train.label}の前方で目的地へ続く線路がありません。` };
+  };
   if (getSwitchNodes(state).includes(currentNode)) {
     const branchNeighbors = getBranchNeighbor(state, currentNode);
-
     if (branchNeighbors.length === 1) {
       const branchNode = branchNeighbors[0];
-      const mainNeighbors = neighbors.filter(
-        node => node !== branchNode
-      );
-
+      const mainNeighbors = neighbors.filter(node => node !== branchNode);
       const axis = getTurnoutAxis(currentNode, mainNeighbors);
-
       if (axis && mainNeighbors.length === 2) {
         const setting = state.switches[currentNode] ?? "main";
-
         if (previousNode === branchNode) {
-          const next = chooseBestNeighbor(
-            state,
-            mainNeighbors,
-            target,
-            currentNode
-          );
-
-          if (!next) {
-            return {
-              gameOver: true,
-              reason: `${train.label}の分岐器の先に目的地へ続く線路がありません。`
-            };
-          }
-
-          return { node: next };
+          const next = chooseBestNeighbor(state, mainNeighbors, target, currentNode, blockedEdges, goalPlatformEdges);
+          return next ? { node: next } : noRouteResult();
         }
-
         if (mainNeighbors.includes(previousNode)) {
           const previousPoint = parseNode(previousNode);
           const currentPoint = parseNode(currentNode);
           const branchPoint = parseNode(branchNode);
-
-          const approachDirection = Math.sign(
-            currentPoint[axis] - previousPoint[axis]
+          const approachDirection = Math.sign(currentPoint[axis] - previousPoint[axis]);
+          const branchDirection = Math.sign(branchPoint[axis] - currentPoint[axis]);
+          const branchHasRoute = branchNode === target || getNeighbors(state, branchNode).some(next =>
+            next !== currentNode && Number.isFinite(shortestDistance(state, next, target, currentNode, blockedEdges, goalPlatformEdges))
           );
-
-          const branchDirection = Math.sign(
-            branchPoint[axis] - currentPoint[axis]
-          );
-
-          const branchHasRoute =
-            branchNode === target ||
-            getNeighbors(state, branchNode).some(next =>
-              next !== currentNode &&
-              Number.isFinite(
-                shortestDistance(
-                  state,
-                  next,
-                  target,
-                  currentNode
-                )
-              )
-            );
-
-          if (
-            setting === "branch" &&
-            branchHasRoute &&
-            approachDirection === branchDirection
-          ) {
-            return { node: branchNode };
+          if (setting === "branch" && branchHasRoute && approachDirection === branchDirection) return { node: branchNode };
+          if (setting === "branch" && branchHasRoute && approachDirection !== branchDirection) {
+            return { gameOver: true, reason: `${train.label}が分岐器の不正な方向から進入し、脱線しました。` };
           }
-
-          if (
-            setting === "branch" &&
-            branchHasRoute &&
-            approachDirection !== branchDirection
-          ) {
-            return {
-              gameOver: true,
-              reason: `${train.label}が分岐器の不正な方向から進入し、脱線しました。`
-            };
-          }
-
-          const candidates = mainNeighbors.filter(
-            node => node !== previousNode
-          );
-
-          const next = chooseBestNeighbor(
-            state,
-            candidates,
-            target,
-            currentNode
-          );
-
-          if (!next) {
-            return {
-              gameOver: true,
-              reason: `${train.label}の前方で線路が途切れました。`
-            };
-          }
-
-          return { node: next };
+          const candidates = mainNeighbors.filter(node => node !== previousNode);
+          const next = chooseBestNeighbor(state, candidates, target, currentNode, blockedEdges, goalPlatformEdges);
+          return next ? { node: next } : noRouteResult();
         }
       }
     }
   }
-
-  const candidates = neighbors.filter(
-    node => node !== previousNode
-  );
-
-  const next = chooseBestNeighbor(
-    state,
-    candidates,
-    target,
-    currentNode
-  );
-
-  if (!next) {
-    return {
-      gameOver: true,
-      reason: `${train.label}の前方で目的地へ続く線路がありません。`
-    };
-  }
-
-  return { node: next };
+  const candidates = neighbors.filter(node => node !== previousNode);
+  const next = chooseBestNeighbor(state, candidates, target, currentNode, blockedEdges, goalPlatformEdges);
+  return next ? { node: next } : noRouteResult();
 }
-
 function finishWithDerailment(state, train, reason) {
   train.status = "crashed";
   train.motionState = "脱線";
-
   state.collisionCount++;
   state.elapsedTicks++;
-
-  return {
-    gameOver: true,
-    allArrived: false,
-    reason,
-    waitingCount: 0
-  };
+  return { gameOver: true, allArrived: false, reason, waitingCount: 0 };
 }
-
 function finishWithCollision(state, trains, reason, moves = []) {
   for (const move of moves) {
     move.train.fromNode = move.train.toNode;
@@ -284,221 +174,157 @@ function finishWithCollision(state, trains, reason, moves = []) {
     move.train.edge = move.edge;
     move.train.steps++;
   }
-
   for (const train of trains) {
     train.status = "crashed";
     train.motionState = "衝突";
   }
-
   state.collisionCount++;
   state.elapsedTicks++;
-
-  return {
-    gameOver: true,
-    allArrived: false,
-    reason,
-    waitingCount: 0
-  };
+  return { gameOver: true, allArrived: false, reason, waitingCount: 0 };
 }
-
+function getPlatformForEdge(state, edge, stationId = null) {
+  return state.platforms.find(platform => platform.edge === edge && (!stationId || platform.stationId === stationId)) ?? null;
+}
 function getPlatformStation(state, stage, edge, train) {
-  const platform = state.platforms.find(item => item.edge === edge);
+  const platform = getPlatformForEdge(state, edge);
   if (!platform) return null;
-  const station = stage.stations.find(
-    item => item.id === platform.stationId
-  );
-  if (
-    !station ||
-    station.type !== "intermediate" ||
-    train.visitedStops.includes(station.id)
-  ) {
-    return null;
-  }
+  const station = stage.stations.find(item => item.id === platform.stationId);
+  if (!station || station.type !== "intermediate" || train.visitedStops.includes(station.id)) return null;
   return station;
 }
 function moveTrain(train, nextNode, nextEdge, state, stage) {
   const requiredStop = getNextRequiredStop(train);
-  const reachedRequiredStop =
-    requiredStop && nextNode === requiredStop.node;
-
+  const reachedRequiredStop = requiredStop && nextNode === requiredStop.node;
   train.fromNode = train.toNode;
   train.toNode = nextNode;
   train.edge = nextEdge;
   train.steps++;
-
   if (train.toNode === train.target && !requiredStop) {
     train.status = "arrived";
     train.motionState = "到着";
+    const targetStation = stage.stations.find(station => station.node === train.target);
+    train.occupiedPlatformEdge = targetStation && getPlatformForEdge(state, nextEdge, targetStation.id) ? nextEdge : null;
     return;
   }
-
-  const requiredStation = reachedRequiredStop
-    ? stage.stations.find(
-        station => station.id === requiredStop.id
-      )
-    : null;
-
-  const platformStation = getPlatformStation(
-    state,
-    stage,
-    nextEdge,
-    train
-  );
-
+  const requiredStation = reachedRequiredStop ? stage.stations.find(station => station.id === requiredStop.id) : null;
+  const platformStation = getPlatformStation(state, stage, nextEdge, train);
   const station = requiredStation ?? platformStation;
-
   if (station) {
+    const platform = getPlatformForEdge(state, nextEdge, station.id);
     train.status = "stopped";
     train.motionState = "停車中";
     train.stopRemaining = station.stopTicks ?? stage.stopTicks ?? 6;
     train.stoppedAt = station.id;
-
-    if (!train.visitedStops.includes(station.id)) {
-      train.visitedStops.push(station.id);
-    }
-
+    train.occupiedPlatformEdge = platform?.edge ?? null;
+    if (!train.visitedStops.includes(station.id)) train.visitedStops.push(station.id);
     return;
   }
-
+  train.occupiedPlatformEdge = null;
   train.motionState = "走行中";
 }
-
+function hasSeparatePlatforms(state, firstMove, secondMove) {
+  const firstPlatform = getPlatformForEdge(state, firstMove.edge);
+  const secondPlatform = getPlatformForEdge(state, secondMove.edge);
+  if (!firstPlatform || !secondPlatform) return false;
+  return firstPlatform.stationId === secondPlatform.stationId && firstPlatform.edge !== secondPlatform.edge;
+}
 export function tickTrains(state, stage) {
   const plans = new Map();
   let waitingCount = 0;
-
   for (const train of state.trains) {
-    if (train.status === "arrived" || train.status === "crashed") {
-      continue;
-    }
-
+    if (train.status === "arrived" || train.status === "crashed") continue;
     if (train.status === "stopped") {
       train.stopRemaining--;
-
       if (train.stopRemaining <= 0) {
         train.status = "running";
         train.motionState = "発車";
         train.stoppedAt = null;
+        train.occupiedPlatformEdge = null;
       } else {
         train.motionState = "停車中";
       }
-
       continue;
     }
-
     if (train.delayRemaining > 0) {
       train.delayRemaining--;
       train.motionState = "発車待ち";
+      waitingCount++;
       continue;
     }
-
-    const route = getNextNode(state, train);
-
-    if (route.gameOver) {
-      return finishWithDerailment(
-        state,
-        train,
-        route.reason
-      );
+    const route = getNextNode(state, train, stage);
+    if (route.gameOver) return finishWithDerailment(state, train, route.reason);
+    if (route.wait) {
+      train.motionState = route.reason ?? "進路待ち";
+      waitingCount++;
+      continue;
     }
-
     if (route.arrived) {
       train.status = "arrived";
       train.motionState = "到着";
       continue;
     }
-
     const nextNode = route.node;
     const nextEdge = edgeKey(train.toNode, nextNode);
-
     if (!state.edges.includes(nextEdge)) {
-      return finishWithDerailment(
-        state,
-        train,
-        `${train.label}が線路のない場所へ進もうとして脱線しました。`
-      );
+      return finishWithDerailment(state, train, `${train.label}が線路のない場所へ進もうとして脱線しました。`);
     }
-
-    const signal = state.signals.find(
-      item => item.edge === nextEdge
-    );
-
+    const signal = state.signals.find(item => item.edge === nextEdge && item.from === train.toNode && item.to === nextNode);
     if (signal && signal.aspect === "red") {
       train.motionState = "停止信号";
       waitingCount++;
       continue;
     }
-
-    plans.set(train.id, {
-      train,
-      nextNode,
-      edge: nextEdge
-    });
-
+    plans.set(train.id, { train, nextNode, edge: nextEdge });
     train.motionState = "走行中";
   }
-
-  const moving = [...plans.values()];
-
+  let moving = [...plans.values()];
+  const blockedMoveIds = new Set();
   for (let i = 0; i < moving.length; i++) {
     for (let j = i + 1; j < moving.length; j++) {
       const a = moving[i];
       const b = moving[j];
-
-      if (a.edge === b.edge) {
-        return finishWithCollision(
-          state,
-          [a.train, b.train],
-          `${a.train.label}と${b.train.label}が同じ線路区間に進入し、衝突しました。`,
-          [a, b]
-        );
+      if (a.edge === b.train.edge && b.edge === a.train.edge) {
+        return finishWithCollision(state, [a.train, b.train], `${a.train.label}と${b.train.label}が互いの線路区間へ進入し、衝突しました。`, [a, b]);
       }
-
-      if (a.nextNode === b.nextNode) {
-        return finishWithCollision(
-          state,
-          [a.train, b.train],
-          `${a.train.label}と${b.train.label}が同じ地点に同時に進入し、衝突しました。`,
-          [a, b]
-        );
+      if (a.edge === b.train.edge) blockedMoveIds.add(a.train.id);
+      if (b.edge === a.train.edge) blockedMoveIds.add(b.train.id);
+    }
+  }
+  if (blockedMoveIds.size > 0) {
+    for (const move of moving) {
+      if (!blockedMoveIds.has(move.train.id)) continue;
+      move.train.motionState = "進路上がふさがっています。";
+      waitingCount++;
+    }
+    moving = moving.filter(move => !blockedMoveIds.has(move.train.id));
+  }
+  for (let i = 0; i < moving.length; i++) {
+    for (let j = i + 1; j < moving.length; j++) {
+      const a = moving[i];
+      const b = moving[j];
+      if (a.edge === b.edge) {
+        return finishWithCollision(state, [a.train, b.train], `${a.train.label}と${b.train.label}が同じ線路区間に進入し、衝突しました。`, [a, b]);
+      }
+      if (a.nextNode === b.nextNode && !hasSeparatePlatforms(state, a, b)) {
+        return finishWithCollision(state, [a.train, b.train], `${a.train.label}と${b.train.label}が同じ場所に同時に進入し、衝突しました。`, [a, b]);
       }
     }
   }
-
+  const movingIds = new Set(moving.map(move => move.train.id));
   for (const move of moving) {
     for (const other of state.trains) {
-      if (other.id === move.train.id) continue;
-      if (other.status === "arrived" || other.status === "crashed") continue;
-
+      if (other.id === move.train.id || other.status === "crashed" || movingIds.has(other.id)) continue;
       if (move.edge === other.edge) {
-        return finishWithCollision(
-          state,
-          [move.train, other],
-          `${move.train.label}が${other.label}のいる線路区間に進入し、衝突しました。`,
-          [move]
-        );
+        return finishWithCollision(state, [move.train, other], `${move.train.label}が${other.label}のいる線路区間に進入し、衝突しました。`, [move]);
       }
     }
   }
-
-  for (const move of moving) {
-    moveTrain(
-      move.train,
-      move.nextNode,
-      move.edge,
-      state,
-      stage
-    );
-  }
-
+  for (const move of moving) moveTrain(move.train, move.nextNode, move.edge, state, stage);
   state.elapsedTicks++;
   state.waitCount += waitingCount;
-
   return {
     gameOver: false,
-    allArrived:
-      state.trains.length > 0 &&
-      state.trains.every(train => train.status === "arrived"),
+    allArrived: state.trains.length > 0 && state.trains.every(train => train.status === "arrived"),
     waitingCount
   };
 }

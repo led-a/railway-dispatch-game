@@ -10,7 +10,8 @@ import {
   applySampleLayout,
   validateLayout,
   getSwitchNodes,
-  getConstructionCost
+  getConstructionCost,
+  getRequiredPlatformCount
 } from "./track.js";
 import { createTrains, tickTrains } from "./dispatcher.js";
 import {
@@ -21,11 +22,9 @@ import {
   renderTrainStatus,
   renderTrainRouteInfo
 } from "./ui.js";
-
 let stage = getStage(1);
 let state = createInitialState(stage);
 let timer = null;
-
 const elements = {
   phaseName: document.querySelector("#phaseName"),
   stageNumber: document.querySelector("#stageNumber"),
@@ -55,13 +54,11 @@ const elements = {
   nextStageButton: document.querySelector("#nextStageButton"),
   trainRouteInfo: document.querySelector("#trainRouteInfo")
 };
-
 function setMessage(message, type = "") {
   state.message = message;
   elements.message.textContent = message;
   elements.message.className = `message ${type}`;
 }
-
 function updateToolButtons() {
   document.querySelectorAll("[data-tool]").forEach(button => {
     const active = button.dataset.tool === state.activeTool;
@@ -69,17 +66,12 @@ function updateToolButtons() {
     button.setAttribute("aria-pressed", String(active));
   });
 }
-
 function calculateResult() {
   const safety = state.collisionCount === 0 ? 100 : 0;
   const punctuality = Math.max(0, 100 - state.waitCount * 2);
   const construction = getConstructionCost(state, stage);
   const efficiency = Math.max(0, 100 - Math.max(0, construction.total - 20) * 3);
-  const total = Math.round(
-    safety * 0.4 +
-    punctuality * 0.35 +
-    efficiency * 0.25
-  );
+  const total = Math.round(safety * 0.4 + punctuality * 0.35 + efficiency * 0.25);
   return {
     safety,
     punctuality,
@@ -94,23 +86,14 @@ function calculateResult() {
     platformCost: construction.platforms
   };
 }
-
 function renderResult() {
   const result = state.result;
   if (!result) return;
   const gameOver = result.gameOver;
   elements.resultSummary.innerHTML = `
-    <div class="result-title ${gameOver ? "game-over" : ""}">
-      ${gameOver ? "ゲームオーバー！" : "全列車が目的地に到着！"}
-    </div>
-    <div class="result-description">
-      ${gameOver
-        ? result.reason
-        : `${state.trains.length}本の列車がすべて目的地に到着しました。`}
-    </div>
-    <div class="result-title ${gameOver ? "game-over" : ""}">
-      総合評価：${result.total}点
-    </div>
+    <div class="result-title ${gameOver ? "game-over" : ""}">${gameOver ? "ゲームオーバー！" : "全列車が目的地に到着！"}</div>
+    <div class="result-description">${gameOver ? result.reason : `${state.trains.length}本の列車がすべて目的地に到着しました。`}</div>
+    <div class="result-title ${gameOver ? "game-over" : ""}">総合評価：${result.total}点</div>
   `;
   elements.resultMetrics.innerHTML = `
     <div class="result-metric"><span>安全性</span><strong>${result.safety}点</strong></div>
@@ -125,17 +108,19 @@ function renderResult() {
     <div class="result-metric"><span>ホーム</span><strong>${result.platformCost}</strong></div>
   `;
 }
-
 function render() {
-  const phaseNames = {
-    build: "建設フェーズ",
-    operation: "運行フェーズ",
-    result: "結果発表"
-  };
+  const phaseNames = { build: "建設フェーズ", operation: "運行フェーズ", result: "結果発表" };
   elements.phaseName.textContent = phaseNames[state.phase];
   elements.stageNumber.textContent = `STAGE ${stage.number}`;
   elements.stageTitle.textContent = stage.name;
   elements.stageDescription.textContent = stage.description;
+  const platformRules = stage.stations.map(station => {
+    const required = getRequiredPlatformCount(stage, station);
+    return `<li>${station.name}：ホーム${required}か所以上</li>`;
+  }).join("");
+  const signalRule = stage.requiredSignals?.length
+    ? `<li>指定区間に両方向の信号機を計${stage.requiredSignals.length * 2}基設置（同じ線路を2回タップ）</li>`
+    : "";
   elements.stageRules.innerHTML = `
     <li>建設コスト上限：${stage.budget}</li>
     <li>直線線路：${stage.costs.straight}コスト</li>
@@ -143,12 +128,12 @@ function render() {
     <li>分岐器：1か所につき${stage.costs.turnout}コスト</li>
     <li>信号機：1基につき${stage.costs.signal}コスト</li>
     <li>ホーム：1か所につき${stage.costs.platform}コスト</li>
-    <li>全${stage.stations.length}駅にホームを設置</li>
-    <li>途中駅では約3秒停車</li>
+    ${platformRules}
+    ${signalRule}
+    <li class="stage-hint">ヒント：${stage.hint ?? "列車の運行経路を確認して、必要な設備を配置しましょう。"}</li>
   `;
   elements.stageFooterLabel.textContent = `STAGE ${stage.number} : ${stage.name}`;
-  elements.nextStageButton.hidden =
-    !getNextStage(stage.id) || Boolean(state.result?.gameOver);
+  elements.nextStageButton.hidden = !getNextStage(stage.id) || Boolean(state.result?.gameOver);
   elements.trackBoard.innerHTML = renderTrackBoard(state, stage);
   elements.buildPanel.hidden = state.phase !== "build";
   elements.operationPanel.hidden = state.phase !== "operation";
@@ -158,17 +143,16 @@ function render() {
   elements.switchControls.innerHTML = renderSwitchControls(state);
   elements.signalControls.innerHTML = renderSignalControls(state);
   elements.trainStatus.innerHTML = renderTrainStatus(state);
-  elements.operationStats.textContent =
-    `経過ステップ：${state.elapsedTicks}　待機回数：${state.waitCount}`;
+  elements.operationStats.textContent = `経過ステップ：${state.elapsedTicks}　待機回数：${state.waitCount}`;
   elements.runButton.textContent = state.running ? "Ⅱ 一時停止" : "▶ 運行開始";
   elements.stepButton.disabled = state.running;
+  elements.sampleLayoutButton.disabled = !(stage.sampleEdges?.length);
   elements.message.textContent = state.message;
   elements.trainRouteInfo.innerHTML = renderTrainRouteInfo(state, stage);
   elements.trainRouteInfo.hidden = !state.selectedTrainId;
   updateToolButtons();
   if (state.phase === "result") renderResult();
 }
-
 function stopTimer() {
   if (timer !== null) {
     clearInterval(timer);
@@ -176,19 +160,13 @@ function stopTimer() {
   }
   state.running = false;
 }
-
 function finishOperation(gameOver = false, reason = "") {
   stopTimer();
-  state.result = {
-    ...calculateResult(),
-    gameOver,
-    reason
-  };
+  state.result = { ...calculateResult(), gameOver, reason };
   state.phase = "result";
   state.message = gameOver ? reason : "運行が完了しました。";
   render();
 }
-
 function stepSimulation() {
   if (state.phase !== "operation") return;
   const result = tickTrains(state, stage);
@@ -202,7 +180,6 @@ function stepSimulation() {
   }
   render();
 }
-
 function toggleRun() {
   if (state.phase !== "operation") return;
   if (state.running) {
@@ -216,7 +193,6 @@ function toggleRun() {
   setMessage("列車の運行中です。分岐器と信号機を操作できます。");
   render();
 }
-
 function finishConstruction() {
   const validation = validateLayout(state, stage);
   if (!validation.ok) {
@@ -227,10 +203,9 @@ function finishConstruction() {
   state.selectedNode = null;
   state.activeTool = null;
   state.trains = createTrains(stage);
-  setMessage("建設完了！分岐器と信号機を確認して運行を開始してください。", "success");
+  setMessage("建設完了！列車は独立して同時に運行します。分岐器と信号機を確認してください。", "success");
   render();
 }
-
 function toggleSignal(signalId) {
   const signal = state.signals.find(item => item.id === signalId);
   if (!signal) return;
@@ -238,14 +213,12 @@ function toggleSignal(signalId) {
   setMessage(`信号機を${signal.aspect === "green" ? "進行" : "停止"}に切り替えました。`);
   render();
 }
-
 function toggleSwitch(node) {
   if (!(node in state.switches)) return;
   state.switches[node] = state.switches[node] === "branch" ? "main" : "branch";
   setMessage(`分岐器 ${node} を${state.switches[node] === "branch" ? "分岐側" : "直進側"}に切り替えました。`);
   render();
 }
-
 function handleNodeClick(node) {
   if (state.phase !== "build" || state.activeTool !== "track") return;
   if (!state.selectedNode) {
@@ -271,7 +244,6 @@ function handleNodeClick(node) {
   setMessage(result.message, "success");
   render();
 }
-
 function handleEdgeClick(edge) {
   if (state.phase !== "build") return;
   if (state.activeTool === "platform") {
@@ -298,17 +270,14 @@ function handleEdgeClick(edge) {
     render();
   }
 }
-
 function handleBoardClick(event) {
   const target = event.target instanceof Element ? event.target : null;
   if (!target) return;
-
   const trainMarker = target.closest("[data-train-id]");
   const signalMarker = target.closest("[data-signal-id]");
   const switchMarker = target.closest("[data-switch-id]");
   const edgeMarker = target.closest("[data-edge]");
   const nodeMarker = target.closest("[data-node]");
-
   if (trainMarker) {
     const id = trainMarker.dataset.trainId;
     state.selectedTrainId = state.selectedTrainId === id ? null : id;
@@ -321,7 +290,6 @@ function handleBoardClick(event) {
     render();
     return;
   }
-
   if (state.phase === "operation") {
     if (signalMarker) {
       toggleSignal(signalMarker.dataset.signalId);
@@ -330,26 +298,19 @@ function handleBoardClick(event) {
     if (switchMarker) toggleSwitch(switchMarker.dataset.switchId);
     return;
   }
-
   if (state.phase !== "build") return;
-
   if (state.activeTool === "erase" && signalMarker) {
     const result = removeSignal(state, signalMarker.dataset.signalId);
     setMessage(result.message, result.ok ? "success" : "error");
     render();
     return;
   }
-
   if (edgeMarker) {
     handleEdgeClick(edgeMarker.dataset.edge);
     return;
   }
-
-  if (nodeMarker) {
-    handleNodeClick(nodeMarker.dataset.node);
-  }
+  if (nodeMarker) handleNodeClick(nodeMarker.dataset.node);
 }
-
 function addSampleLayout() {
   if (state.phase !== "build") return;
   const result = applySampleLayout(state, stage);
@@ -361,13 +322,11 @@ function addSampleLayout() {
   setMessage(result.message, "success");
   render();
 }
-
 function resetGame() {
   stopTimer();
   state = createInitialState(stage);
   render();
 }
-
 function replaySameLayout() {
   if (state.phase !== "result") return;
   stopTimer();
@@ -387,7 +346,6 @@ function replaySameLayout() {
   state.message = "同じ配線とホームでもう一度挑戦できます。";
   render();
 }
-
 function goToNextStage() {
   if (state.phase !== "result" || state.result?.gameOver) return;
   const nextStage = getNextStage(stage.id);
@@ -397,7 +355,6 @@ function goToNextStage() {
   state = createInitialState(stage);
   render();
 }
-
 function setActiveTool(tool) {
   if (state.phase !== "build") return;
   const nextTool = state.activeTool === tool ? null : tool;
@@ -408,18 +365,15 @@ function setActiveTool(tool) {
   } else {
     const messages = {
       track: "2地点を選択して線路を敷設します。分岐器は斜め1区間で作ります。",
-      platform: "ホームを設置したい駅に接する線路をタップしてください。",
-      signal: "信号機を設置したい線路をタップしてください。",
+      platform: "駅に接する線路をタップしてください。線路の近くなら少しずれても選択できます。同じ駅に複数設置できます。",
+      signal: "線路をタップすると片方向の信号機を設置します。同じ線路をもう一度タップすると反対方向も設置できます。",
       erase: "ホーム・追加線路・信号機をタップして撤去してください。"
     };
     setMessage(messages[nextTool]);
   }
   render();
 }
-
-document.querySelectorAll("[data-tool]").forEach(button => {
-  button.addEventListener("click", () => setActiveTool(button.dataset.tool));
-});
+document.querySelectorAll("[data-tool]").forEach(button => button.addEventListener("click", () => setActiveTool(button.dataset.tool)));
 elements.trackBoard.addEventListener("click", handleBoardClick);
 elements.finishBuildButton.addEventListener("click", finishConstruction);
 elements.sampleLayoutButton.addEventListener("click", addSampleLayout);

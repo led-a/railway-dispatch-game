@@ -6,125 +6,192 @@ function makeEdge(a, b) {
 }
 function makeLine(startX, endX, y) {
   const edges = [];
-  for (let x = startX; x < endX; x++) {
-    edges.push(makeEdge(`${x},${y}`, `${x + 1},${y}`));
-  }
+  for (let x = startX; x < endX; x++) edges.push(makeEdge(`${x},${y}`, `${x + 1},${y}`));
   return edges;
 }
-const MAIN_LINE = [
-  ...makeLine(0, 2, 3),
-  ...makeLine(8, 10, 3)
+function shiftNode(node, offset = 2) {
+  const [x, y] = node.split(",").map(Number);
+  return `${x + offset},${y}`;
+}
+function shiftEdge(edge, offset = 2) {
+  const [a, b] = edge.split("|");
+  return makeEdge(shiftNode(a, offset), shiftNode(b, offset));
+}
+const DOUBLE_TRACK_BASE = [
+  makeEdge("0,3", "1,2"),
+  makeEdge("0,3", "1,4"),
+  makeEdge("13,2", "14,3"),
+  makeEdge("13,4", "14,3"),
+  ...makeLine(1, 5, 2),
+  ...makeLine(8, 13, 2),
+  ...makeLine(1, 5, 4),
+  ...makeLine(8, 13, 4)
+];
+const DOUBLE_TRACK_FULL = [
+  makeEdge("0,3", "1,2"),
+  makeEdge("0,3", "1,4"),
+  makeEdge("13,2", "14,3"),
+  makeEdge("13,4", "14,3"),
+  ...makeLine(1, 13, 2),
+  ...makeLine(1, 13, 4)
+];
+const LEGACY_MAIN_LINE = [
+  ...makeLine(2, 4, 3),
+  ...makeLine(10, 12, 3)
 ];
 export const STAGES = [
   {
     id: 1,
     number: "01",
-    name: "交換設備を建設せよ",
-    description: "途切れた本線をつなぎ、列車交換用の線路を建設しよう。",
-    budget: 24,
-    costs: {
-      straight: 1,
-      diagonal: 2,
-      turnout: 2,
-      signal: 2,
-      platform: 3
-    },
-    baseEdges: MAIN_LINE,
+    name: "複線の基本",
+    description: "上り線と下り線をそれぞれつなぎ、2本の列車を別々の線路で走らせよう。",
+    budget: 18,
+    costs: { straight: 1, diagonal: 2, turnout: 2, signal: 2, platform: 3 },
+    baseEdges: DOUBLE_TRACK_BASE,
     stations: [
-      { id: "west", name: "西駅", node: "0,3", type: "terminal" },
-      { id: "east", name: "東駅", node: "10,3", type: "terminal" }
+      { id: "west", name: "西駅", node: "0,3", type: "terminal", requiredPlatforms: 1 },
+      { id: "east", name: "東駅", node: "14,3", type: "terminal", requiredPlatforms: 1 }
     ],
     trains: [
-      { id: "A", label: "列車A", startEdge: ["0,3", "1,3"], target: "10,3" },
-      { id: "B", label: "列車B", startEdge: ["10,3", "9,3"], target: "0,3" }
+      { id: "A", label: "上り列車A", startEdge: ["0,3", "1,2"], target: "14,3" },
+      { id: "B", label: "下り列車B", startEdge: ["14,3", "13,4"], target: "0,3" }
     ],
+    hint: "Aは上側、Bは下側の線路を進みます。2本の線路の中央にある切れ目を、それぞれつないでみましょう。駅のホームは到着する線路側に設置します。",
     stopTicks: 6
   },
   {
     id: 2,
     number: "02",
-    name: "途中駅と3本の列車",
-    description: "途中駅にホームを設置し、3本の列車を安全に運行しよう。",
-    budget: 32,
-    costs: {
-      straight: 1,
-      diagonal: 2,
-      turnout: 2,
-      signal: 2,
-      platform: 3
-    },
+    name: "複線と渡り線",
+    description: "途中駅を経由する列車を設定し、分岐器を使って上段から下段へ渡そう。",
+    budget: 30,
+    costs: { straight: 1, diagonal: 2, turnout: 2, signal: 2, platform: 3 },
     baseEdges: [
-      ...MAIN_LINE,
-      makeEdge("6,2", "7,2")
+      ...DOUBLE_TRACK_FULL,
+      makeEdge("6,2", "7,3"),
+      makeEdge("7,3", "8,4")
     ],
     stations: [
-      { id: "west", name: "西駅", node: "0,3", type: "terminal" },
-      { id: "east", name: "東駅", node: "10,3", type: "terminal" },
-      { id: "middle", name: "中駅", node: "5,3", type: "intermediate" }
+      { id: "west", name: "西駅", node: "0,3", type: "terminal", requiredPlatforms: 1 },
+      { id: "east", name: "東駅", node: "14,3", type: "terminal", requiredPlatforms: 2 },
+      { id: "middle", name: "中駅", node: "7,3", type: "intermediate", requiredPlatforms: 1 }
     ],
     trains: [
-      {
-        id: "A",
-        label: "列車A",
-        startEdge: ["0,3", "1,3"],
-        target: "10,3"
-      },
-      {
-        id: "B",
-        label: "列車B",
-        startEdge: ["10,3", "9,3"],
-        target: "0,3"
-      },
-      {
-        id: "C",
-        label: "区間列車C",
-        startEdge: ["7,2", "6,2"],
-        target: "0,3",
-        viaStations: ["middle"]
-      }
+      { id: "A", label: "直通列車A", startEdge: ["0,3", "1,2"], target: "14,3", viaStations: ["middle"] },
+      { id: "B", label: "快速列車B", startEdge: ["10,2", "11,2"], target: "14,3" }
     ],
-        stopTicks: 6
+    hint: "Aは6,2の分岐器を分岐側にして中駅へ入り、8,4から下段へ戻ります。Bは上段を直進するため、東駅には別々のホームが必要です。",
+    stopTicks: 6
   },
   {
     id: 3,
     number: "03",
-    name: "二つの支線へ振り分けろ",
-    description: "本線を完成させ、列車を北駅・南駅へ正しく誘導しよう。",
-    budget: 32,
-    costs: {
-      straight: 1,
-      diagonal: 2,
-      turnout: 2,
-      signal: 2,
-      platform: 3
-    },
+    name: "複線と単線区間の信号制御",
+    description: "複線の間にある単線区間を、3本の列車が安全に通過できるように指令しよう。",
+    budget: 22,
+    costs: { straight: 1, diagonal: 2, turnout: 2, signal: 2, platform: 3 },
     baseEdges: [
-      ...MAIN_LINE,
-      makeEdge("6,2", "7,2"),
-      makeEdge("4,4", "5,4")
+      makeEdge("0,3", "1,2"), makeEdge("0,3", "1,4"),
+      ...makeLine(1, 6, 2), ...makeLine(1, 6, 4),
+      makeEdge("6,2", "7,3"), makeEdge("6,4", "7,3"), makeEdge("7,3", "8,3"),
+      makeEdge("8,3", "9,2"), makeEdge("8,3", "9,4"),
+      ...makeLine(9, 13, 2), ...makeLine(9, 13, 4),
+      makeEdge("13,2", "14,3"), makeEdge("13,4", "14,3")
     ],
     stations: [
-      { id: "west", name: "西駅", node: "0,3", type: "terminal" },
-      { id: "east", name: "東駅", node: "10,3", type: "terminal" },
-      { id: "north", name: "北駅", node: "7,2", type: "terminal" },
-      { id: "south", name: "南駅", node: "4,4", type: "terminal" }
+      { id: "west", name: "西駅", node: "0,3", type: "terminal", requiredPlatforms: 1 },
+      { id: "east", name: "東駅", node: "14,3", type: "terminal", requiredPlatforms: 2 }
     ],
     trains: [
-      {
-        id: "A",
-        label: "北方面列車A",
-        startEdge: ["0,3", "1,3"],
-        target: "7,2"
-      },
-      {
-        id: "B",
-        label: "南方面列車B",
-        startEdge: ["10,3", "9,3"],
-        target: "4,4",
-        delayTicks: 8
-      }
+      { id: "A", label: "直通列車A", startEdge: ["0,3", "1,2"], target: "14,3", targetPlatformEdge: makeEdge("13,4", "14,3") },
+      { id: "B", label: "直通列車B", startEdge: ["14,3", "13,4"], target: "0,3", targetPlatformEdge: makeEdge("0,3", "1,4") },
+      { id: "C", label: "区間列車C", startEdge: ["9,2", "10,2"], target: "14,3", targetPlatformEdge: makeEdge("13,2", "14,3") }
     ],
+    requiredSignals: [makeEdge("7,3", "8,3")],
+    hint: "AとBは中央の単線区間を反対方向に通ります。信号機は同じ区間を2回タップして両方向に設置し、片方向ずつ進行させましょう。Cは別線を走るため、AやBを待つ必要はありません。",
     stopTicks: 6
+  },
+  {
+    id: 4,
+    number: "04",
+    name: "交換設備を建設せよ",
+    description: "途切れた本線をつなぎ、列車交換用の線路を建設しよう。",
+    budget: 30,
+    costs: { straight: 1, diagonal: 2, turnout: 2, signal: 2, platform: 3 },
+    baseEdges: LEGACY_MAIN_LINE,
+    stations: [
+      { id: "west", name: "西駅", node: "2,3", type: "terminal", requiredPlatforms: 1 },
+      { id: "east", name: "東駅", node: "12,3", type: "terminal", requiredPlatforms: 1 }
+    ],
+    trains: [
+      { id: "A", label: "列車A", startEdge: ["2,3", "3,3"], target: "12,3" },
+      { id: "B", label: "列車B", startEdge: ["12,3", "11,3"], target: "2,3" }
+    ],
+    sampleEdges: [
+      makeEdge("4,3", "5,2"), ...makeLine(5, 9, 2), makeEdge("9,2", "10,3"), makeEdge("6,3", "7,3")
+    ],
+    hint: "AとBは同じ本線を反対方向に進みます。途中に待避できる線路を作り、分岐器と信号機で進入する順番を調整しましょう。",
+    stopTicks: 6
+  },
+  {
+    id: 5,
+    number: "05",
+    name: "途中駅と3本の列車",
+    description: "途中駅を経由する列車を含む3本を運行し、同じ駅の複数ホームを使い分けよう。",
+    budget: 38,
+    costs: { straight: 1, diagonal: 2, turnout: 2, signal: 2, platform: 3 },
+    baseEdges: [
+      ...LEGACY_MAIN_LINE,
+      ...makeLine(8, 11, 2),
+      makeEdge("8,2", "7,1"),
+      makeEdge("7,1", "6,2"),
+      ...makeLine(3, 6, 2),
+      makeEdge("2,3", "3,2")
+    ],
+    stations: [
+      { id: "west", name: "西駅", node: "2,3", type: "terminal", requiredPlatforms: 2 },
+      { id: "east", name: "東駅", node: "12,3", type: "terminal", requiredPlatforms: 1 },
+      { id: "middle", name: "中駅", node: "7,1", type: "intermediate", requiredPlatforms: 1 }
+    ],
+    trains: [
+      { id: "A", label: "列車A", startEdge: ["2,3", "3,3"], target: "12,3" },
+      { id: "B", label: "列車B", startEdge: ["12,3", "11,3"], target: "2,3" },
+      { id: "C", label: "区間列車C", startEdge: ["11,2", "10,2"], target: "2,3", viaStations: ["middle"] }
+    ],
+    hint: "西駅にはBとCが到着するため、別々のホームが2つ必要です。Cは8,2の分岐器を分岐側にして中駅へ入り、停車後は上側の別ルートで西駅へ向かいます。AとBは本線で正面から向かい合うため、待避線を建設して交換できるようにしましょう。",
+    stopTicks: 6
+  },
+  {
+    id: 6,
+    number: "06",
+    name: "二つの支線と4本の列車",
+    description: "本線から北・南の支線へ列車を振り分け、4本を安全に運行しよう。",
+    budget: 46,
+    costs: { straight: 1, diagonal: 2, turnout: 2, signal: 2, platform: 3 },
+    baseEdges: [
+      ...LEGACY_MAIN_LINE,
+      makeEdge("5,3", "6,2"),
+      ...makeLine(6, 9, 2),
+      makeEdge("9,2", "10,1"),
+      makeEdge("9,3", "8,4"),
+      ...makeLine(4, 8, 4),
+      makeEdge("4,4", "3,5")
+    ],
+    stations: [
+      { id: "west", name: "西駅", node: "2,3", type: "terminal", requiredPlatforms: 1 },
+      { id: "east", name: "東駅", node: "12,3", type: "terminal", requiredPlatforms: 1 },
+      { id: "north", name: "北駅", node: "10,1", type: "terminal", requiredPlatforms: 1 },
+      { id: "south", name: "南駅", node: "3,5", type: "terminal", requiredPlatforms: 1 }
+    ],
+    trains: [
+      { id: "A", label: "北方面列車A", startEdge: ["2,3", "3,3"], target: "10,1" },
+      { id: "B", label: "南方面列車B", startEdge: ["12,3", "11,3"], target: "3,5" },
+      { id: "C", label: "東行列車C", startEdge: ["3,3", "4,3"], target: "12,3" },
+      { id: "D", label: "西行列車D", startEdge: ["11,3", "10,3"], target: "2,3" }
+    ],
+    requiredSignals: [makeEdge("7,3", "8,3")],
+    hint: "Aは西側、Bは東側の分岐器から支線へ向かいます。CとDは本線を反対方向に走るため、待避線を作り、信号機は同じ区間を2回タップして両方向に設置しましょう。列車の順番を考えて進行信号を切り替えてください。",
+    stopTicks:  6
   }
 ];
 export function getStage(stageId) {
