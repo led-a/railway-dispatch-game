@@ -289,3 +289,24 @@ h3 { color: var(--text); font-size: 13px; font-weight: 700; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { scroll-behavior: auto !important; animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; }
 }
+.train-marker.selected rect {
+  stroke: var(--warning);
+  stroke-width: 4;
+}
+.train-marker.selected {
+  filter: drop-shadow(0 0 6px rgba(214, 155, 53, 0.75));
+}
+#trainRouteInfo:not([hidden]) {
+  background: #edf4f5;
+  border: 2px solid var(--accent);
+  border-left-width: 7px;
+  box-shadow: 0 4px 14px rgba(25, 54, 83, 0.12);
+}
+#trainRouteInfo:not([hidden])::before {
+  content: "🚆 車両の運行情報を表示中";
+  display: block;
+  margin-bottom: 10px;
+  color: var(--accent-hover);
+  font-size: 12px;
+  font-weight: 700;
+}
