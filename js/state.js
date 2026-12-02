@@ -1,13 +1,3 @@
-function nodeId(x, y) {
-  return `${x},${y}`;
-}
-function edgeKey(a, b) {
-  const first = a.split(",").map(Number);
-  const second = b.split(",").map(Number);
-  return first[1] - second[1] || first[0] - second[0] <= 0
-    ? `${a}|${b}`
-    : `${b}|${a}`;
-}
 export const GRID = {
   columns: 11,
   rows: 7,
@@ -15,18 +5,28 @@ export const GRID = {
   offsetX: 40,
   offsetY: 30
 };
+
+function normalizeEdge(a, b) {
+  const [ax, ay] = a.split(",").map(Number);
+  const [bx, by] = b.split(",").map(Number);
+  return ay - by || ax - bx <= 0
+    ? `${a}|${b}`
+    : `${b}|${a}`;
+}
+
 export function createInitialState(stage) {
-  const edges = [];
-  for (let x = 0; x < GRID.columns - 1; x++) {
-    edges.push(edgeKey(nodeId(x, 3), nodeId(x + 1, 3)));
-  }
   return {
     stageId: stage.id,
     phase: "build",
-    edges,
+    edges: [...stage.baseEdges],
+    baseEdges: [...stage.baseEdges],
     addedEdges: [],
     signals: [],
     switches: {},
+    stations: stage.stations.map(station => ({
+      ...station,
+      platformEdges: [...station.platformEdges]
+    })),
     trains: [],
     selectedNode: null,
     activeTool: "track",
@@ -35,6 +35,6 @@ export function createInitialState(stage) {
     waitCount: 0,
     collisionCount: 0,
     result: null,
-    message: "同じ横列または縦列にある2点を順番にタップして線路を敷設してください。"
+    message: "線路を敷設して、途切れた区間をつなぎましょう。"
   };
 }
