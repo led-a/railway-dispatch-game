@@ -7,11 +7,13 @@ import {
 
 function getPoint(node) {
   const [x, y] = node.split(",").map(Number);
+
   return {
     x: GRID.offsetX + x * GRID.spacing,
     y: GRID.offsetY + y * GRID.spacing
   };
 }
+
 function escapeAttribute(value) {
   return String(value)
     .replaceAll("&", "&amp;")
@@ -19,33 +21,90 @@ function escapeAttribute(value) {
     .replaceAll("<", "&lt;")
     .replaceAll(">", "&gt;");
 }
-export function renderTrackBoard(state) {
-  const gridLines = [];
-  for (let x = 0; x < GRID.columns; x++) {
-    const point = getPoint(`${x},0`);
-    gridLines.push(
-      `<line class="board-grid" x1="${point.x}" y1="${GRID.offsetY}" x2="${point.x}" y2="${GRID.offsetY + (GRID.rows - 1) * GRID.spacing}" />`
-    );
+
+function getLineCoordinates(edge, offset = 0) {
+  const [a, b] = edge.split("|");
+  const first = getPoint(a);
+  const second = getPoint(b);
+
+  const dx = second.x - first.x;
+  const dy = second.y - first.y;
+  const length = Math.hypot(dx, dy) || 1;
+
+  const offsetX = -dy / length * offset;
+  const offsetY = dx / length * offset;
+
+  return {
+    x1: first.x + offsetX,
+    y1: first.y + offsetY,
+    x2: second.x + offsetX,
+    y2: second.y + offsetY
+  };
+}
+
+function renderStations(state) {
+  const platforms = [];
+  const labels = [];
+
+  for (const station of state.stations) {
+    for (const edge of station.platformEdges) {
+      if (!state.edges.includes(edge)) continue;
+
+      const line = getLineCoordinates(edge, 13);
+
+      platforms.push(`
+        <line
+          class="platform-line"
+          x1="${line.x1}"
+          y1="${line.y1}"
+          x2="${line.x2}"
+          y2="${line.y2}"
+        />
+        <line
+          class="platform-edge"
+          x1="${line.x1}"
+          y1="${line.y1}"
+          x2="${line.x2}"
+          y2="${line.y2}"
+        />
+      `);
+    }
+
+    const point = getPoint(station.node);
+
+    labels.push(`
+      <g class="station-marker">
+        <circle cx="${point.x}" cy="${point.y - 25}" r="4" />
+        <text
+          class="station-label"
+          x="${point.x}"
+          y="${point.y - 32}"
+        >${escapeAttribute(station.name)}</text>
+      </g>
+    `);
   }
-  for (let y = 0; y < GRID.rows; y++) {
-    const point = getPoint(`0,${y}`);
-    gridLines.push(
-      `<line class="board-grid" x1="${GRID.offsetX}" y1="${point.y}" x2="${GRID.offsetX + (GRID.columns - 1) * GRID.spacing}" y2="${point.y}" />`
-    );
-  }
-  const trackLines = state.edges.map(edge => {
+
+  return `
+    <g class="platforms">${platforms.join("")}</g>
+    <g class="stations">${labels.join("")}</g>
+  `;
+}
+
+function renderTrackLines(state) {
+  return state.edges.map(edge => {
     const [a, b] = edge.split("|");
     const first = getPoint(a);
     const second = getPoint(b);
     const added = !isBaseEdge(state, edge);
-    const extraClass = added ? "added-track" : "base-track";
+
     const targetClass =
       state.phase === "build" && state.activeTool === "signal"
         ? "signal-target"
         : "";
+
     return `
       <line
-        class="track-line ${extraClass} ${targetClass}"
+        class="track-line ${added ? "added-track" : "base-track"} ${targetClass}"
         x1="${first.x}"
         y1="${first.y}"
         x2="${second.x}"
@@ -54,31 +113,55 @@ export function renderTrackBoard(state) {
       />
     `;
   }).join("");
-  const stationMiddle = state.stageId === 2
-    ? (() => {
-        const point = getPoint("4,3");
-        return `
-          <g>
-            <rect class="station-box" x="${point.x - 24}" y="${point.y - 36}" width="48" height="20" rx="5" />
-            <text class="station-label" x="${point.x}" y="${point.y - 22}">中駅</text>
-          </g>
-        `;
-      })()
-    : "";
+}
+
+function renderGrid(state) {
+  const lines = [];
+  const dots = [];
   const connectedNodes = new Set();
+
   for (const edge of state.edges) {
     const [a, b] = edge.split("|");
     connectedNodes.add(a);
     connectedNodes.add(b);
   }
-  const gridDots = [];
+
+  for (let x = 0; x < GRID.columns; x++) {
+    const point = getPoint(`${x},0`);
+
+    lines.push(`
+      <line
+        class="board-grid"
+        x1="${point.x}"
+        y1="${GRID.offsetY}"
+        x2="${point.x}"
+        y2="${GRID.offsetY + (GRID.rows - 1) * GRID.spacing}"
+      />
+    `);
+  }
+
+  for (let y = 0; y < GRID.rows; y++) {
+    const point = getPoint(`0,${y}`);
+
+    lines.push(`
+      <line
+        class="board-grid"
+        x1="${GRID.offsetX}"
+        y1="${point.y}"
+        x2="${GRID.offsetX + (GRID.columns - 1) * GRID.spacing}"
+        y2="${point.y}"
+      />
+    `);
+  }
+
   for (let x = 0; x < GRID.columns; x++) {
     for (let y = 0; y < GRID.rows; y++) {
       const node = `${x},${y}`;
       const point = getPoint(node);
       const connected = connectedNodes.has(node);
       const selected = state.selectedNode === node;
-      gridDots.push(`
+
+      dots.push(`
         <circle
           class="grid-hit-target"
           cx="${point.x}"
@@ -95,34 +178,36 @@ export function renderTrackBoard(state) {
       `);
     }
   }
-  const stationWest = getPoint("0,3");
-  const stationEast = getPoint("10,3");
-  const stations = `
-    <g>
-      <rect class="station-box" x="${stationWest.x - 24}" y="${stationWest.y - 36}" width="48" height="20" rx="5" />
-      <text class="station-label" x="${stationWest.x}" y="${stationWest.y - 22}">西駅</text>
-      <rect class="station-box" x="${stationEast.x - 24}" y="${stationEast.y - 36}" width="48" height="20" rx="5" />
-      <text class="station-label" x="${stationEast.x}" y="${stationEast.y - 22}">東駅</text>
-      ${stationMiddle}
-    </g>
+
+  return `
+    <g>${lines.join("")}</g>
+    <g>${dots.join("")}</g>
   `;
-  const switchMarkers = getSwitchNodes(state).map(node => {
+}
+
+function renderSwitches(state) {
+  return getSwitchNodes(state).map(node => {
     const point = getPoint(node);
     const setting = state.switches[node] ?? "main";
+
     return `
       <g class="switch-marker" data-switch-id="${node}">
         <circle cx="${point.x}" cy="${point.y}" r="12" />
-        <text x="${point.x}" y="${point.y + 0.5}">${setting === "branch" ? "分" : "直"}</text>
+        <text x="${point.x}" y="${point.y + 0.5}">
+          ${setting === "branch" ? "分" : "直"}
+        </text>
       </g>
     `;
   }).join("");
-  const signalMarkers = state.signals.map(signal => {
-    const [a, b] = signal.edge.split("|");
-    const first = getPoint(a);
-    const second = getPoint(b);
-    const x = (first.x + second.x) / 2;
-    const y = (first.y + second.y) / 2 - 13;
+}
+
+function renderSignals(state) {
+  return state.signals.map(signal => {
+    const line = getLineCoordinates(signal.edge);
+    const x = (line.x1 + line.x2) / 2;
+    const y = (line.y1 + line.y2) / 2 - 13;
     const colorClass = signal.aspect === "green" ? "green" : "red";
+
     return `
       <g class="signal-marker ${colorClass}" data-signal-id="${signal.id}">
         <circle cx="${x}" cy="${y}" r="10" />
@@ -130,90 +215,128 @@ export function renderTrackBoard(state) {
       </g>
     `;
   }).join("");
-  const trainMarkers = state.trains.map(train => {
-    const point = getPoint(train.position);
-    const trainClass =
-      train.id === "A" ? "train-a" :
-      train.id === "B" ? "train-b" :
-      "train-c";
+}
+
+function renderTrains(state) {
+  return state.trains.map(train => {
+    const [a, b] = train.edge.split("|");
+    const first = getPoint(a);
+    const second = getPoint(b);
+
+    const x = (first.x + second.x) / 2;
+    const y = (first.y + second.y) / 2;
+
+    const trainClass = `train-${train.id.toLowerCase()}`;
+    const statusClass = train.status === "stopped"
+      ? "stopped"
+      : train.status === "crashed"
+        ? "crashed"
+        : "";
+
     return `
-      <g class="train-marker ${trainClass}">
-        <circle cx="${point.x}" cy="${point.y}" r="14" />
-        <text x="${point.x}" y="${point.y + 0.5}">${train.id}</text>
+      <g class="train-marker ${trainClass} ${statusClass}">
+        <rect
+          x="${x - 17}"
+          y="${y - 12}"
+          width="34"
+          height="24"
+          rx="7"
+        />
+        <text x="${x}" y="${y + 0.5}">${escapeAttribute(train.id)}</text>
       </g>
     `;
   }).join("");
+}
+
+export function renderTrackBoard(state) {
   return `
-    <g>${gridLines.join("")}</g>
-    <g>${trackLines}</g>
-    <g>${stations}</g>
-    <g>${gridDots.join("")}</g>
-    <g>${switchMarkers}</g>
-    <g>${signalMarkers}</g>
-    <g>${trainMarkers}</g>
+    ${renderGrid(state)}
+    <g>${renderTrackLines(state)}</g>
+    ${renderStations(state)}
+    <g>${renderSwitches(state)}</g>
+    <g>${renderSignals(state)}</g>
+    <g>${renderTrains(state)}</g>
   `;
 }
+
 export function renderBuildStats(state, stage) {
-  const usedTrack = state.addedEdges.length;
-  const usedSwitches = getSwitchNodes(state).length;
-  const usedSignals = state.signals.length;
   return `
     <div class="stat-box">
       <span>追加線路</span>
-      <strong>${usedTrack}/${stage.limits.trackSegments}</strong>
+      <strong>${state.addedEdges.length}/${stage.limits.trackSegments}</strong>
     </div>
     <div class="stat-box">
       <span>分岐器</span>
-      <strong>${usedSwitches}/${stage.limits.turnouts}</strong>
+      <strong>${getSwitchNodes(state).length}/${stage.limits.turnouts}</strong>
     </div>
     <div class="stat-box">
       <span>信号機</span>
-      <strong>${usedSignals}/${stage.limits.signals}</strong>
+      <strong>${state.signals.length}/${stage.limits.signals}</strong>
     </div>
   `;
 }
+
 export function renderSwitchControls(state) {
   const nodes = getSwitchNodes(state);
+
   if (nodes.length === 0) {
     return `<div class="train-detail">分岐器がありません。</div>`;
   }
+
   return nodes.map((node, index) => {
     const setting = state.switches[node] ?? "main";
+
     return `
       <button class="operation-control" data-operation-switch="${node}">
         <span>分岐器${index + 1}（${node}）</span>
-        <strong class="control-state">${setting === "branch" ? "分岐側" : "直進側"}</strong>
+        <strong class="control-state">
+          ${setting === "branch" ? "分岐側" : "直進側"}
+        </strong>
       </button>
     `;
   }).join("");
 }
+
 export function renderSignalControls(state) {
   if (state.signals.length === 0) {
     return `<div class="train-detail">信号機は設置されていません。</div>`;
   }
+
   return state.signals.map((signal, index) => {
-    const stateText = signal.aspect === "green" ? "進行" : "停止";
-    const colorClass = signal.aspect === "green" ? "green" : "red";
+    const isGreen = signal.aspect === "green";
+
     return `
       <button class="operation-control" data-operation-signal="${signal.id}">
         <span>信号機${index + 1}</span>
-        <strong class="control-state ${colorClass}">${stateText}</strong>
+        <strong class="control-state ${isGreen ? "green" : "red"}">
+          ${isGreen ? "進行" : "停止"}
+        </strong>
       </button>
     `;
   }).join("");
 }
+
 export function renderTrainStatus(state) {
   return state.trains.map(train => {
-    const status = train.status === "arrived"
-      ? "到着"
-      : train.motionState;
+    let status = train.motionState;
+
+    if (train.status === "arrived") status = "到着";
+    if (train.status === "stopped") {
+      status = `停車中（${Math.ceil(train.stopRemaining / 2)}秒）`;
+    }
+    if (train.status === "crashed") status = "運行不能";
+
     return `
       <div class="train-row">
         <div>
-          <div class="train-name">${train.label}</div>
-          <div class="train-detail">${train.position} → ${train.target}</div>
+          <div class="train-name">${escapeAttribute(train.label)}</div>
+          <div class="train-detail">
+            ${escapeAttribute(train.edge)}
+          </div>
         </div>
-        <strong>${status}</strong>
+        <strong class="${train.status === "stopped" ? "train-stopped-label" : ""}">
+          ${status}
+        </strong>
       </div>
     `;
   }).join("");
