@@ -60,12 +60,29 @@ export const STAGES = [
     stations: [
       { id: "west", name: "西駅", node: "0,3", type: "terminal" },
       { id: "east", name: "東駅", node: "10,3", type: "terminal" },
-      { id: "middle", name: "中駅", node: "5,2", type: "intermediate" }
+      { id: "middle", name: "中駅", node: "5,3", type: "intermediate" }
     ],
     trains: [
-      { id: "A", label: "列車A", startEdge: ["0,3", "1,3"], target: "10,3" },
-      { id: "B", label: "列車B", startEdge: ["10,3", "9,3"], target: "0,3" },
-      { id: "C", label: "区間列車C", startEdge: ["7,2", "6,2"], target: "0,3", delayTicks: 5 }
+      {
+        id: "A",
+        label: "列車A",
+        startEdge: ["0,3", "1,3"],
+        target: "10,3"
+      },
+      {
+        id: "B",
+        label: "列車B",
+        startEdge: ["10,3", "9,3"],
+        target: "0,3"
+      },
+      {
+        id: "C",
+        label: "区間列車C",
+        startEdge: ["6,2", "7,2"],
+        target: "0,3",
+        viaStations: ["middle"],
+        routeGuide: "Cの進行方向（7,2）から右下の8,3へ斜め線路を敷いて本線に接続します。さらに4,3と5,3の間の欠けた本線をつなぐと西駅まで走れます。中駅ホームは5,3と6,3の間に設置すると、Cが停車する位置が分かりやすくなります。"
+      }
     ],
     stopTicks: 6
   }
