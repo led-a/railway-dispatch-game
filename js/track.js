@@ -68,7 +68,46 @@ function isDiagonalEdge(a, b) {
     Math.abs(first.y - second.y) === 1
   );
 }
-
+export function getEdgeCost(edge) {
+  const [a, b] = edge.split("|");
+  return isDiagonalEdge(a, b) ? 2 : 1;
+}
+export function getTrackCost(edges) {
+  return edges.reduce((total, edge) => total + getEdgeCost(edge), 0);
+}
+export function addPlatform(state, edge) {
+  if (!state.edges.includes(edge)) {
+    return { ok: false, message: "線路がある場所を選択してください。" };
+  }
+  const [a, b] = edge.split("|");
+  const station = state.stations.find(item =>
+    item.node === a || item.node === b
+  );
+  if (!station) {
+    return { ok: false, message: "駅に接する線路を選択してください。" };
+  }
+  state.platforms = state.platforms.filter(
+    platform => platform.stationId !== station.id
+  );
+  state.platforms.push({
+    stationId: station.id,
+    edge
+  });
+  return {
+    ok: true,
+    message: `${station.name}にホームを設置しました。`
+  };
+}
+export function removePlatform(state, edge) {
+  const previousLength = state.platforms.length;
+  state.platforms = state.platforms.filter(
+    platform => platform.edge !== edge
+  );
+  if (state.platforms.length === previousLength) {
+    return { ok: false, message: "この線路にはホームがありません。" };
+  }
+  return { ok: true, message: "ホームを撤去しました。" };
+}
 function hasRoute(state, start, goal) {
   const queue = [start];
   const visited = new Set([start]);
