@@ -437,25 +437,38 @@ export function renderTrainRouteInfo(state, stage) {
   const destinationStation = stage.stations.find(
     station => station.node === config.target
   );
+
   const viaStations = (config.viaStations ?? [])
-    .map(stationId => stage.stations.find(station => station.id === stationId))
+    .map(stationId =>
+      stage.stations.find(station => station.id === stationId)
+    )
     .filter(Boolean);
 
-  const startNode = activeTrain
+  const visitedStops = activeTrain?.visitedStops ?? [];
+  let currentNode = activeTrain
     ? activeTrain.toNode
     : config.startEdge[1];
 
-  const routeStops = [
-    ...viaStations,
-    ...(destinationStation ? [destinationStation] : [])
-  ];
-
-  let currentNode = startNode;
   let routeConnected = true;
   const routeDescriptions = [];
 
-  for (const station of routeStops) {
-    const route = findRoute(state, currentNode, station.node);
+  for (const station of viaStations) {
+    if (visitedStops.includes(station.id)) {
+      routeDescriptions.push(`
+        <div class="route-step visited">
+          <span class="route-step-marker">✓</span>
+          <div>
+            <strong>${escapeAttribute(station.name)}</strong>
+            <small>経由済み</small>
+          </div>
+        </div>
+      `);
+      continue;
+    }
+
+    const route = routeConnected
+      ? findRoute(state, currentNode, station.node)
+      : null;
 
     if (!route) {
       routeConnected = false;
@@ -469,18 +482,45 @@ export function renderTrainRouteInfo(state, stage) {
         </div>
       `);
     } else {
-      const visited = activeTrain?.visitedStops?.includes(station.id);
       routeDescriptions.push(`
-        <div class="route-step ${visited ? "visited" : ""}">
-          <span class="route-step-marker">${visited ? "✓" : "●"}</span>
+        <div class="route-step">
+          <span class="route-step-marker">●</span>
           <div>
             <strong>${escapeAttribute(station.name)}</strong>
-            <small>${station.type === "intermediate" ? "経由・途中停車" : "到着駅"}</small>
+            <small>必須経由駅・途中停車</small>
           </div>
         </div>
       `);
+
       currentNode = station.node;
     }
+  }
+
+  const destinationRoute = routeConnected
+    ? findRoute(state, currentNode, config.target)
+    : null;
+
+  if (destinationStation && destinationRoute) {
+    routeDescriptions.push(`
+      <div class="route-step">
+        <span class="route-step-marker">●</span>
+        <div>
+          <strong>${escapeAttribute(destinationStation.name)}</strong>
+          <small>最終目的地</small>
+        </div>
+      </div>
+    `);
+  } else {
+    routeConnected = false;
+    routeDescriptions.push(`
+      <div class="route-step incomplete">
+        <span class="route-step-marker">!</span>
+        <div>
+          <strong>${escapeAttribute(destinationStation?.name ?? "目的地")}</strong>
+          <small>線路の接続が必要</small>
+        </div>
+      </div>
+    `);
   }
 
   const originText = originStation
@@ -493,16 +533,18 @@ export function renderTrainRouteInfo(state, stage) {
 
   return `
     <div class="train-route-heading">
-      <strong>${escapeAttribute(config.label)}の運行経路</strong>
+      <strong>${escapeAttribute(config.label)}の運行条件</strong>
       <span>${escapeAttribute(id)}</span>
       <button
         type="button"
         class="route-close-button"
         data-close-train-route
-        aria-label="運行経路を閉じる"
+        aria-label="運行条件を閉じる"
       >×</button>
     </div>
-    <div class="train-route-current">${currentPosition}</div>
+    <div class="train-route-current">
+      ${escapeAttribute(currentPosition)}
+    </div>
     <div class="route-step">
       <span class="route-step-marker">1</span>
       <div>
@@ -513,14 +555,13 @@ export function renderTrainRouteInfo(state, stage) {
     <div class="route-step-list">
       ${routeDescriptions.join("")}
     </div>
-    ${config.routeGuide ? `
-      <div class="train-route-guide">
-        <strong>建設ガイド</strong>
-        <p>${escapeAttribute(config.routeGuide)}</p>
-      </div>
-    ` : ""}
     <div class="train-route-status ${routeConnected ? "connected" : "incomplete"}">
-      ${routeConnected ? "現在の線路で経路を確認できます。" : "目的地までの線路がまだつながっていません。"}
+      ${routeConnected
+        ? "必要な駅まで線路が接続されています。"
+        : "表示された区間の線路を接続してください。"}
     </div>
+    <p class="train-route-note">
+      実際の進路は固定されず、線路の配置と分岐器の設定に応じて決まります。
+    </p>
   `;
 }
