@@ -45,33 +45,27 @@ function getLineCoordinates(edge, offset = 0) {
 function renderStations(state) {
   const platforms = [];
   const labels = [];
-
+  for (const platform of state.platforms) {
+    const line = getLineCoordinates(platform.edge, 13);
+    platforms.push(`
+      <line
+        class="platform-line"
+        x1="${line.x1}"
+        y1="${line.y1}"
+        x2="${line.x2}"
+        y2="${line.y2}"
+      />
+      <line
+        class="platform-edge"
+        x1="${line.x1}"
+        y1="${line.y1}"
+        x2="${line.x2}"
+        y2="${line.y2}"
+      />
+    `);
+  }
   for (const station of state.stations) {
-    for (const edge of station.platformEdges) {
-      if (!state.edges.includes(edge)) continue;
-
-      const line = getLineCoordinates(edge, 13);
-
-      platforms.push(`
-        <line
-          class="platform-line"
-          x1="${line.x1}"
-          y1="${line.y1}"
-          x2="${line.x2}"
-          y2="${line.y2}"
-        />
-        <line
-          class="platform-edge"
-          x1="${line.x1}"
-          y1="${line.y1}"
-          x2="${line.x2}"
-          y2="${line.y2}"
-        />
-      `);
-    }
-
     const point = getPoint(station.node);
-
     labels.push(`
       <g class="station-marker">
         <circle cx="${point.x}" cy="${point.y - 25}" r="4" />
@@ -83,7 +77,6 @@ function renderStations(state) {
       </g>
     `);
   }
-
   return `
     <g class="platforms">${platforms.join("")}</g>
     <g class="stations">${labels.join("")}</g>
