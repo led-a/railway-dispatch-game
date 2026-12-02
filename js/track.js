@@ -134,92 +134,169 @@ function checkBudget(state, stage) {
   return `建設コストが上限を超えます（${cost.total}/${stage.budget}）。`;
 }
 export function addTrackPath(state, a, b, stage) {
-  if (!a || !b || a === b) return { ok: false, message: "異なる2地点を選択してください。" };
+  if (!a || !b || a === b) {
+    return { ok: false, message: "異なる2地点を選択してください。" };
+  }
+
   const first = parseNode(a);
   const second = parseNode(b);
   const dx = second.x - first.x;
   const dy = second.y - first.y;
+
   const isHorizontal = dy === 0 && dx !== 0;
   const isVertical = dx === 0 && dy !== 0;
   const isDiagonal = Math.abs(dx) === 1 && Math.abs(dy) === 1;
+
   if (!isHorizontal && !isVertical && !isDiagonal) {
-    return { ok: false, message: "通常線路は縦・横に、分岐器は斜め1区間で敷設してください。" };
+    return {
+      ok: false,
+      message: "通常線路は縦・横に、分岐器は斜め1区間で敷設してください。"
+    };
   }
+
   const nodes = [];
+
+  if (isDiagonal) {
+    nodes.push(a, b);
+  } else {
+    const distance = Math.abs(dx) + Math.abs(dy);
+    const stepX = Math.sign(dx);
+    const stepY = Math.sign(dy);
+
+    for (let i = 0; i <= distance; i++) {
+      nodes.push(
+        nodeId(
+          first.x + stepX * i,
+          first.y + stepY * i
+        )
+      );
+    }
+  }
+
+  for (const node of nodes) {
+    const point = parseNode(node);
+
+    if (
+      point.x < 0 ||
+      point.y < 0 ||
+      point.x >= GRID.columns ||
+      point.y >= GRID.rows
+    ) {
+      return {
+        ok: false,
+        message: "敷設範囲の外には線路を作れません。"
+      };
+    }
+  }
+
+  const newEdges = [];
+
+  for (let i = 0; i < nodes.length - 1; i++) {
+    const edge = edgeKey(nodes[i], nodes[i + 1]);
+
+    if (!state.edges.includes(edge)) {
+      newEdges.push(edge);
+    }
+  }
+
+  if (newEdges.length === 0) {
+    return {
+      ok: false,
+      message: "選択した区間には既に線路があります。"
+    };
+  }
+
+  const existingNodes = new Set();
+
+  for (const edge of state.edges) {
+    const [from, to] = edge.split("|");
+    existingNodes.add(from);
+    existingNodes.add(to);
+  }
+
+  if (!nodes.some(node => existingNodes.has(node))) {
+    return {
+      ok: false,
+      message: "既存の線路につながるように敷設してください。"
+    };
+  }
+
+  // 斜め線路の接続条件
   if (isDiagonal) {
     const [firstNode, secondNode] = nodes;
+
     const firstDegree = getDegree(state, firstNode);
     const secondDegree = getDegree(state, secondNode);
+
+    // 本線の途中と線路端を接続する通常の分岐
     const normalBranch =
       (firstDegree === 2 && secondDegree <= 1) ||
       (secondDegree === 2 && firstDegree <= 1);
+
+    // 2本の直線区間を接続する渡線
     const crossover =
       firstDegree === 2 &&
       secondDegree === 2 &&
       isStraightThroughNode(state, firstNode) &&
       isStraightThroughNode(state, secondNode);
+
     if (!normalBranch && !crossover) {
       return {
         ok: false,
         message: "斜め線路は本線の途中と線路端、または2本の直線区間どうしを接続してください。"
       };
     }
-  } else {
-    const distance = Math.abs(dx) + Math.abs(dy);
-    const stepX = Math.sign(dx);
-    const stepY = Math.sign(dy);
-    for (let i = 0; i <= distance; i++) nodes.push(nodeId(first.x + stepX * i, first.y + stepY * i));
   }
-  for (const node of nodes) {
-    const point = parseNode(node);
-    if (point.x < 0 || point.y < 0 || point.x >= GRID.columns || point.y >= GRID.rows) {
-      return { ok: false, message: "敷設範囲の外には線路を作れません。" };
-    }
-  }
-  const newEdges = [];
-  for (let i = 0; i < nodes.length - 1; i++) {
-    const edge = edgeKey(nodes[i], nodes[i + 1]);
-    if (!state.edges.includes(edge)) newEdges.push(edge);
-  }
-  if (newEdges.length === 0) return { ok: false, message: "選択した区間には既に線路があります。" };
-  const existingNodes = new Set();
-  for (const edge of state.edges) {
-    const [from, to] = edge.split("|");
-    existingNodes.add(from);
-    existingNodes.add(to);
-  }
-  if (!nodes.some(node => existingNodes.has(node))) {
-    return { ok: false, message: "既存の線路につながるように敷設してください。" };
-  }
-  if (isDiagonal) {
-    const baseNode = nodes.find(node => getDegree(state, node) === 2);
-    const branchNode = nodes.find(node => node !== baseNode);
-    if (!baseNode || getDegree(state, branchNode) > 1) {
-      return { ok: false, message: "斜め線路は本線の途中と分岐側の線路端を接続してください。" };
-    }
-  }
+
   const simulatedState = {
     ...state,
     edges: [...state.edges, ...newEdges],
     addedEdges: [...state.addedEdges, ...newEdges]
   };
+
   for (const node of nodes) {
     const degree = getDegree(simulatedState, node);
-    if (degree > 3) return { ok: false, message: "1地点に接続できる線路は3方向までです。" };
+
+    if (degree > 3) {
+      return {
+        ok: false,
+        message: "1地点に接続できる線路は3方向までです。"
+      };
+    }
+
     if (degree === 3 && getDegree(state, node) < 3) {
       const hasDiagonal = simulatedState.edges.some(edge => {
         const [from, to] = edge.split("|");
-        return (from === node || to === node) && isDiagonalEdge(from, to);
+        return (
+          (from === node || to === node) &&
+          isDiagonalEdge(from, to)
+        );
       });
-      if (!hasDiagonal) return { ok: false, message: "分岐器を作る線路は斜めに敷設してください。" };
+
+      if (!hasDiagonal) {
+        return {
+          ok: false,
+          message: "分岐器を作る線路は斜めに敷設してください。"
+        };
+      }
     }
   }
+
   const budgetError = checkBudget(simulatedState, stage);
-  if (budgetError) return { ok: false, message: budgetError };
+
+  if (budgetError) {
+    return { ok: false, message: budgetError };
+  }
+
   state.edges.push(...newEdges);
   state.addedEdges.push(...newEdges);
+
   syncSwitches(state);
-  return { ok: true, message: `${newEdges.length}区間の線路を敷設しました。` };
+
+  return {
+    ok: true,
+    message: `${newEdges.length}区間の線路を敷設しました。`
+  };
 }
 export function addPlatform(state, edge, stage) {
   if (!state.edges.includes(edge)) return { ok: false, message: "線路がある場所を選択してください。" };
