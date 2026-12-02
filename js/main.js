@@ -3,14 +3,11 @@ import { getStage, getNextStage } from "./stages.js";
 import {
   addTrackPath,
   addSignal,
-  addPlatform,
-  removePlatform,
   removeTrackEdge,
   removeSignal,
   applySampleLayout,
   validateLayout,
-  getSwitchNodes,
-  getTrackCost
+  getSwitchNodes
 } from "./track.js";
 import { createTrains, tickTrains } from "./dispatcher.js";
 import {
@@ -72,20 +69,14 @@ function updateToolButtons() {
 function calculateResult() {
   const safety = state.collisionCount === 0 ? 100 : 0;
   const punctuality = Math.max(0, 100 - state.waitCount * 2);
-
-  const infrastructurePenalty = Math.max(
-    0,
-    state.addedEdges.length - 6
-  ) * 4;
-
+  const trackCost = getTrackCost(state.addedEdges);
+  const infrastructurePenalty = Math.max(0, trackCost - 6) * 4;
   const efficiency = Math.max(0, 100 - infrastructurePenalty);
-
   const total = Math.round(
     safety * 0.4 +
     punctuality * 0.35 +
     efficiency * 0.25
   );
-
   return {
     safety,
     punctuality,
@@ -93,7 +84,7 @@ function calculateResult() {
     total,
     ticks: state.elapsedTicks,
     waits: state.waitCount,
-    track: state.addedEdges.length,
+    trackCost,
     signals: state.signals.length
   };
 }
@@ -124,7 +115,7 @@ function renderResult() {
     <div class="result-metric"><span>設備効率</span><strong>${result.efficiency}点</strong></div>
     <div class="result-metric"><span>運行ステップ</span><strong>${result.ticks}</strong></div>
     <div class="result-metric"><span>待機回数</span><strong>${result.waits}</strong></div>
-    <div class="result-metric"><span>追加線路</span><strong>${result.track}区間</strong></div>
+    <div class="result-metric"><span>線路コスト</span><strong>${result.trackCost}</strong></div>
     <div class="result-metric"><span>信号機</span><strong>${result.signals}基</strong></div>
   `;
 }
@@ -142,12 +133,12 @@ function render() {
   elements.stageDescription.textContent = stage.description;
 
   elements.stageRules.innerHTML = `
-    <li>追加線路は${stage.limits.trackSegments}区間まで</li>
+    <li>線路コストは${stage.limits.trackCost}まで（直線1・斜線2）</li>
     <li>分岐器は${stage.limits.turnouts}か所まで</li>
     <li>信号機は${stage.limits.signals}基まで</li>
     <li>運行列車は${stage.trains.length}本</li>
+    <li>各駅にホームを1か所設置</li>
     <li>途中駅では約3秒停車</li>
-    <li>信号機の設置・操作は任意</li>
   `;
 
   elements.stageFooterLabel.textContent =
@@ -341,15 +332,25 @@ function handleNodeClick(node) {
 
 function handleEdgeClick(edge) {
   if (state.phase !== "build") return;
-
+  if (state.activeTool === "platform") {
+    const result = addPlatform(state, edge);
+    setMessage(result.message, result.ok ? "success" : "error");
+    render();
+    return;
+  }
   if (state.activeTool === "signal") {
     const result = addSignal(state, edge, stage);
     setMessage(result.message, result.ok ? "success" : "error");
     render();
     return;
   }
-
   if (state.activeTool === "erase") {
+    const platformResult = removePlatform(state, edge);
+    if (platformResult.ok) {
+      setMessage(platformResult.message, "success");
+      render();
+      return;
+    }
     const result = removeTrackEdge(state, edge);
     setMessage(result.message, result.ok ? "success" : "error");
     render();
@@ -479,8 +480,9 @@ function setActiveTool(tool) {
   } else {
     const messages = {
       track: "2地点を選択して線路を敷設します。分岐器は斜め1区間で作ります。",
+      platform: "ホームを設置したい駅に接する線路をタップしてください。",
       signal: "信号機を設置したい線路をタップしてください。",
-      erase: "撤去したい追加線路や信号機をタップしてください。"
+      erase: "ホーム・追加線路・信号機をタップして撤去してください。"
     };
 
     setMessage(messages[nextTool]);
