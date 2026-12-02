@@ -147,7 +147,7 @@ function render() {
   elements.stageFooterLabel.textContent = `STAGE ${stage.number} : ${stage.name}`;
   elements.nextStageButton.hidden =
     !getNextStage(stage.id) || Boolean(state.result?.gameOver);
-  elements.trackBoard.innerHTML = renderTrackBoard(state);
+  elements.trackBoard.innerHTML = renderTrackBoard(state, stage);
   elements.buildPanel.hidden = state.phase !== "build";
   elements.operationPanel.hidden = state.phase !== "operation";
   elements.resultPanel.hidden = state.phase !== "result";
