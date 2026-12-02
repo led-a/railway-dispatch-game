@@ -55,7 +55,8 @@ export const STAGES = [
     },
     baseEdges: [
       ...MAIN_LINE,
-      makeEdge("6,2", "7,2")
+      makeEdge("6,2", "7,2"),
+      makeEdge("5,3", "6,2")
     ],
     stations: [
       { id: "west", name: "西駅", node: "0,3", type: "terminal" },
@@ -78,10 +79,10 @@ export const STAGES = [
       {
         id: "C",
         label: "区間列車C",
-        startEdge: ["6,2", "7,2"],
+        startEdge: ["7,2", "6,2"],
         target: "0,3",
         viaStations: ["middle"],
-        routeGuide: "Cの進行方向（7,2）から右下の8,3へ斜め線路を敷いて本線に接続します。さらに4,3と5,3の間の欠けた本線をつなぐと西駅まで走れます。中駅ホームは5,3と6,3の間に設置すると、Cが停車する位置が分かりやすくなります。"
+        routeGuide: "Cは7,2から6,2へ向かって出発します。既設の斜め線路6,2→5,3を通って中駅に合流します。4,3と5,3の間に線路を敷き、その区間に中駅ホームを設置してください。折り返しは不要です。"
       }
     ],
     stopTicks: 6
