@@ -18,22 +18,14 @@ function shiftEdge(edge, offset = 2) {
   return makeEdge(shiftNode(a, offset), shiftNode(b, offset));
 }
 const DOUBLE_TRACK_BASE = [
-  makeEdge("0,3", "1,2"),
-  makeEdge("0,3", "1,4"),
-  makeEdge("13,2", "14,3"),
-  makeEdge("13,4", "14,3"),
-  ...makeLine(1, 5, 2),
-  ...makeLine(8, 13, 2),
-  ...makeLine(1, 5, 4),
-  ...makeLine(8, 13, 4)
+  ...makeLine(0, 5, 2),
+  ...makeLine(8, 14, 2),
+  ...makeLine(0, 5, 4),
+  ...makeLine(8, 14, 4)
 ];
 const DOUBLE_TRACK_FULL = [
-  makeEdge("0,3", "1,2"),
-  makeEdge("0,3", "1,4"),
-  makeEdge("13,2", "14,3"),
-  makeEdge("13,4", "14,3"),
-  ...makeLine(1, 13, 2),
-  ...makeLine(1, 13, 4)
+  ...makeLine(0, 14, 2),
+  ...makeLine(0, 14, 4)
 ];
 const LEGACY_MAIN_LINE = [
   ...makeLine(2, 4, 3),
@@ -49,12 +41,14 @@ export const STAGES = [
     costs: { straight: 1, diagonal: 2, turnout: 2, signal: 2, platform: 3 },
     baseEdges: DOUBLE_TRACK_BASE,
     stations: [
-      { id: "west", name: "西駅", node: "0,3", type: "terminal", requiredPlatforms: 1 },
-      { id: "east", name: "東駅", node: "14,3", type: "terminal", requiredPlatforms: 1 }
+      { id: "westUpper", name: "西駅・上り", node: "0,2", type: "terminal", requiredPlatforms: 1 },
+      { id: "westLower", name: "西駅・下り", node: "0,4", type: "terminal", requiredPlatforms: 1 },
+      { id: "eastUpper", name: "東駅・上り", node: "14,2", type: "terminal", requiredPlatforms: 1 },
+      { id: "eastLower", name: "東駅・下り", node: "14,4", type: "terminal", requiredPlatforms: 1 }
     ],
     trains: [
-      { id: "A", label: "上り列車A", startEdge: ["0,3", "1,2"], target: "14,3" },
-      { id: "B", label: "下り列車B", startEdge: ["14,3", "13,4"], target: "0,3" }
+      { id: "A", label: "上り列車A", startEdge: ["0,2", "1,2"], target: "14,2" },
+      { id: "B", label: "下り列車B", startEdge: ["14,4", "13,4"], target: "0,4" }
     ],
     hint: "Aは上側、Bは下側の線路を進みます。2本の線路の中央にある切れ目を、それぞれつないでみましょう。駅のホームは到着する線路側に設置します。",
     stopTicks: 6
@@ -72,13 +66,14 @@ export const STAGES = [
       makeEdge("7,3", "8,4")
     ],
     stations: [
-      { id: "west", name: "西駅", node: "0,3", type: "terminal", requiredPlatforms: 1 },
-      { id: "east", name: "東駅", node: "14,3", type: "terminal", requiredPlatforms: 2 },
+      { id: "west", name: "西駅", node: "0,2", type: "terminal", requiredPlatforms: 1 },
+      { id: "eastUpper", name: "東駅・上り", node: "14,2", type: "terminal", requiredPlatforms: 1 },
+      { id: "eastLower", name: "東駅・下り", node: "14,4", type: "terminal", requiredPlatforms: 1 },
       { id: "middle", name: "中駅", node: "7,3", type: "intermediate", requiredPlatforms: 1 }
     ],
     trains: [
-      { id: "A", label: "直通列車A", startEdge: ["0,3", "1,2"], target: "14,3", viaStations: ["middle"] },
-      { id: "B", label: "快速列車B", startEdge: ["10,2", "11,2"], target: "14,3" }
+      { id: "A", label: "直通列車A", startEdge: ["0,2", "1,2"], target: "14,4", viaStations: ["middle"] },
+      { id: "B", label: "快速列車B", startEdge: ["10,2", "11,2"], target: "14,2" }
     ],
     hint: "Aは6,2の分岐器を分岐側にして中駅へ入り、8,4から下段へ戻ります。Bは上段を直進するため、東駅には別々のホームが必要です。",
     stopTicks: 6
@@ -91,23 +86,27 @@ export const STAGES = [
     budget: 22,
     costs: { straight: 1, diagonal: 2, turnout: 2, signal: 2, platform: 3 },
     baseEdges: [
-      makeEdge("0,3", "1,2"), makeEdge("0,3", "1,4"),
-      ...makeLine(1, 6, 2), ...makeLine(1, 6, 4),
-      makeEdge("6,2", "7,3"), makeEdge("6,4", "7,3"), makeEdge("7,3", "8,3"),
-      makeEdge("8,3", "9,2"), makeEdge("8,3", "9,4"),
-      ...makeLine(9, 13, 2), ...makeLine(9, 13, 4),
-      makeEdge("13,2", "14,3"), makeEdge("13,4", "14,3")
+      ...makeLine(0, 6, 2),
+      ...makeLine(0, 4, 4),
+      ...makeLine(10, 13, 2),
+      ...makeLine(12, 14, 4),
+      ...makeLine(4, 12, 3),
+      makeEdge("4,4", "5,3"),
+      makeEdge("6,2", "7,3"),
+      makeEdge("10,2", "9,3"),
+      makeEdge("12,4", "11,3")
     ],
     stations: [
-      { id: "west", name: "西駅", node: "0,3", type: "terminal", requiredPlatforms: 1 },
-      { id: "east", name: "東駅", node: "14,3", type: "terminal", requiredPlatforms: 2 }
+      { id: "westUpper", name: "西駅・上り", node: "0,2", type: "terminal", requiredPlatforms: 1 },
+      { id: "westLower", name: "西駅・下り", node: "0,4", type: "terminal", requiredPlatforms: 1 },
+      { id: "eastLower", name: "東駅・下り", node: "14,4", type: "terminal", requiredPlatforms: 1 }
     ],
     trains: [
-      { id: "A", label: "直通列車A", startEdge: ["0,3", "1,2"], target: "14,3", targetPlatformEdge: makeEdge("13,4", "14,3") },
-      { id: "B", label: "直通列車B", startEdge: ["14,3", "13,4"], target: "0,3", targetPlatformEdge: makeEdge("0,3", "1,4") },
-      { id: "C", label: "区間列車C", startEdge: ["9,2", "10,2"], target: "14,3", targetPlatformEdge: makeEdge("13,2", "14,3") }
+      { id: "A", label: "直通列車A", startEdge: ["0,2", "1,2"], target: "14,4", targetPlatformEdge: makeEdge("13,4", "14,4") },
+      { id: "B", label: "直通列車B", startEdge: ["14,4", "13,4"], target: "0,4", targetPlatformEdge: makeEdge("0,4", "1,4") },
+      { id: "C", label: "区間列車C", startEdge: ["13,2", "12,2"], target: "0,2", targetPlatformEdge: makeEdge("0,2", "1,2") }
     ],
-    requiredSignals: [makeEdge("7,3", "8,3")],
+    requiredSignals: [makeEdge("8,3", "9,3")],
     hint: "AとBは中央の単線区間を反対方向に通ります。信号機は同じ区間を2回タップして両方向に設置し、片方向ずつ進行させましょう。Cは別線を走るため、AやBを待つ必要はありません。",
     stopTicks: 6
   },
