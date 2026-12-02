@@ -436,5 +436,10 @@ elements.signalControls.addEventListener("click", event => {
   const button = event.target.closest("[data-operation-signal]");
   if (button) toggleSignal(button.dataset.operationSignal);
 });
+elements.trainRouteInfo.addEventListener("click", event => {
+  if (!event.target.closest("[data-close-train-route]")) return;
+  state.selectedTrainId = null;
+  render();
+});
 window.addEventListener("beforeunload", stopTimer);
 render();
