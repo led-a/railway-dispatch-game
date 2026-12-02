@@ -296,26 +296,45 @@ export function renderTrackBoard(state, stage) {
 
 export function renderBuildStats(state, stage) {
   const cost = getConstructionCost(state, stage);
+  const diagonalCount = state.addedEdges.filter(edge => {
+    const [a, b] = edge.split("|");
+    const first = a.split(",").map(Number);
+    const second = b.split(",").map(Number);
+    return Math.abs(first[0] - second[0]) === 1 &&
+      Math.abs(first[1] - second[1]) === 1;
+  }).length;
+  const straightCount = state.addedEdges.length - diagonalCount;
+  const turnoutCount = getSwitchNodes(state).length;
+
   return `
-    <div class="stat-box">
-      <span>総コスト</span>
-      <strong>${cost.total}/${stage.budget}</strong>
+    <div class="stat-box total">
+      <span>総建設コスト</span>
+      <strong>${cost.total} / ${stage.budget}</strong>
     </div>
     <div class="stat-box">
-      <span>線路</span>
-      <strong>${cost.track}</strong>
+      <span>直線線路</span>
+      <strong>${straightCount} × ${stage.costs.straight}</strong>
+      <small>= ${straightCount * stage.costs.straight} コスト</small>
+    </div>
+    <div class="stat-box">
+      <span>斜線線路</span>
+      <strong>${diagonalCount} × ${stage.costs.diagonal}</strong>
+      <small>= ${diagonalCount * stage.costs.diagonal} コスト</small>
     </div>
     <div class="stat-box">
       <span>分岐器</span>
-      <strong>${cost.turnouts}</strong>
+      <strong>${turnoutCount} × ${stage.costs.turnout}</strong>
+      <small>= ${cost.turnouts} コスト</small>
     </div>
     <div class="stat-box">
       <span>信号機</span>
-      <strong>${cost.signals}</strong>
+      <strong>${state.signals.length} × ${stage.costs.signal}</strong>
+      <small>= ${cost.signals} コスト</small>
     </div>
     <div class="stat-box">
       <span>ホーム</span>
-      <strong>${cost.platforms}</strong>
+      <strong>${state.platforms.length} × ${stage.costs.platform}</strong>
+      <small>= ${cost.platforms} コスト</small>
     </div>
   `;
 }
