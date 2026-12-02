@@ -55,6 +55,21 @@ function isDiagonalEdge(a, b) {
   const second = parseNode(b);
   return Math.abs(first.x - second.x) === 1 && Math.abs(first.y - second.y) === 1;
 }
+function isStraightThroughNode(state, node) {
+  const neighbors = getNeighbors(state, node);
+  if (neighbors.length !== 2) return false;
+  const current = parseNode(node);
+  const [a, b] = neighbors.map(parseNode);
+  const horizontal =
+    a.y === current.y &&
+    b.y === current.y &&
+    (a.x - current.x) * (b.x - current.x) < 0;
+  const vertical =
+    a.x === current.x &&
+    b.x === current.x &&
+    (a.y - current.y) * (b.y - current.y) < 0;
+  return horizontal || vertical;
+}
 export function getEdgeCost(edge, stage) {
   const [a, b] = edge.split("|");
   return isDiagonalEdge(a, b) ? stage.costs.diagonal : stage.costs.straight;
@@ -132,7 +147,23 @@ export function addTrackPath(state, a, b, stage) {
   }
   const nodes = [];
   if (isDiagonal) {
-    nodes.push(a, b);
+    const [firstNode, secondNode] = nodes;
+    const firstDegree = getDegree(state, firstNode);
+    const secondDegree = getDegree(state, secondNode);
+    const normalBranch =
+      (firstDegree === 2 && secondDegree <= 1) ||
+      (secondDegree === 2 && firstDegree <= 1);
+    const crossover =
+      firstDegree === 2 &&
+      secondDegree === 2 &&
+      isStraightThroughNode(state, firstNode) &&
+      isStraightThroughNode(state, secondNode);
+    if (!normalBranch && !crossover) {
+      return {
+        ok: false,
+        message: "斜め線路は本線の途中と線路端、または2本の直線区間どうしを接続してください。"
+      };
+    }
   } else {
     const distance = Math.abs(dx) + Math.abs(dy);
     const stepX = Math.sign(dx);
