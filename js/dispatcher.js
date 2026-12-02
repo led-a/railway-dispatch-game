@@ -273,28 +273,32 @@ function finishWithCollision(state, trains, reason, moves = []) {
   };
 }
 
-function getPlatformStation(stage, edge, train) {
-  return stage.stations.find(station =>
-    station.type === "intermediate" &&
-    station.platformEdges.includes(edge) &&
-    !train.visitedStops.includes(station.id)
+function getPlatformStation(state, stage, edge, train) {
+  const platform = state.platforms.find(item => item.edge === edge);
+  if (!platform) return null;
+  const station = stage.stations.find(
+    item => item.id === platform.stationId
   );
+  if (
+    !station ||
+    station.type !== "intermediate" ||
+    train.visitedStops.includes(station.id)
+  ) {
+    return null;
+  }
+  return station;
 }
-
-function moveTrain(train, nextNode, nextEdge, stage) {
+function moveTrain(train, nextNode, nextEdge, state, stage) {
   train.fromNode = train.toNode;
   train.toNode = nextNode;
   train.edge = nextEdge;
   train.steps++;
-
   if (train.toNode === train.target) {
     train.status = "arrived";
     train.motionState = "到着";
     return;
   }
-
-  const station = getPlatformStation(stage, nextEdge, train);
-
+  const station = getPlatformStation(state, stage, nextEdge, train);
   if (station) {
     train.status = "stopped";
     train.motionState = "停車中";
@@ -303,7 +307,6 @@ function moveTrain(train, nextNode, nextEdge, stage) {
     train.visitedStops.push(station.id);
     return;
   }
-
   train.motionState = "走行中";
 }
 
@@ -430,6 +433,7 @@ export function tickTrains(state, stage) {
       move.train,
       move.nextNode,
       move.edge,
+      state,
       stage
     );
   }
