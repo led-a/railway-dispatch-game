@@ -310,3 +310,66 @@ h1 span { margin-left: 7px; color: var(--text-sub); font-size: .62em; font-weigh
   .train-list { max-height: 250px; }
   .data-note { flex-direction: column; gap: 2px; }
 }
+
+
+/* 操作手順を見つけやすくし、在線列車の記号を小さくする */
+.operation-steps {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 5px;
+  margin: 0 0 10px;
+}
+.operation-step {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  min-width: 0;
+  padding: 7px 5px;
+  border: 1px solid var(--border-color);
+  border-radius: 5px;
+  background: #f8f5ed;
+}
+.operation-step b {
+  display: grid;
+  flex: 0 0 18px;
+  place-items: center;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: var(--accent);
+  color: #fff;
+  font-size: 9px;
+}
+.operation-step span {
+  overflow: hidden;
+  color: var(--text-sub);
+  font-size: 8px;
+  font-weight: 700;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.route-help {
+  margin-top: 7px;
+  padding: 8px 9px;
+  border-left: 3px solid var(--accent);
+  border-radius: 3px;
+  background: #f1f5ef;
+  color: #5b6e5e;
+  font-size: 9px;
+  line-height: 1.65;
+}
+.diagram-platform {
+  fill: none;
+  stroke: #c2b7a2;
+  stroke-width: 5;
+  stroke-linecap: square;
+}
+.train-token rect { stroke-width: 1.4; }
+.train-token text { font-size: 8px; }
+.train-token .token-number { font-size: 6.7px; font-weight: 650; }
+.train-token.selected rect { stroke-width: 2.3; }
+@media (max-width: 560px) {
+  .operation-steps { gap: 3px; }
+  .operation-step { flex-direction: column; justify-content: center; gap: 3px; padding: 5px 2px; }
+  .operation-step span { max-width: 100%; font-size: 7px; }
+}
