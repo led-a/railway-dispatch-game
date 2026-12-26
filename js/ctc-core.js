@@ -49,7 +49,7 @@ function activateDueTrains(state) {
     train.nextPlatform = "main";
     train.status = "station";
     train.readyAt = state.clock;
-    logEvent(train.number + " " + train.name + " が" + state.scenario.stations[station].name + "に出発待機。", "normal");
+    logEvent(state, train.number + " " + train.name + " が" + state.scenario.stations[station].name + "に出発待機。", "normal");
   });
 }
 
@@ -93,7 +93,7 @@ export function createInitialState(scenario) {
   activateDueTrains(state);
   const first = state.trains.find(function (train) { return train.status === "station"; });
   state.selectedTrainId = first ? first.id : state.trains[0].id;
-  state.logs.push({ time: formatClock(state.clock), message: scenario.name + " " + scenario.sectionName + " のCTCを起動しました。", type: "normal" });
+  state.logs.unshift({ time: formatClock(state.clock), message: scenario.name + " " + scenario.sectionName + " のCTCを起動しました。", type: "normal" });
   return state;
 }
 
@@ -137,7 +137,8 @@ export function getRouteCheck(state, scenario, train) {
     message: "進路確認良好。次の閉そく区間は進路設定可能です。",
     nextIndex: nextIndex,
     blockId: blockId,
-    arrivalPlatform: arrivalPlatform
+    arrivalPlatform: arrivalPlatform,
+    nextStationName: nextStation.name
   };
 }
 
@@ -183,7 +184,7 @@ export function setRoute(state, scenario, trainId) {
   train.status = "running";
   logEvent(train.number + " " + scenario.stations[train.currentIndex].name + " → " +
     scenario.stations[check.nextIndex].name + " の進路を設定。信号進行。", "success");
-  return { ok: true, message: check.nextStation ? check.nextStation.name + "方面への進路を設定しました。" : "進路を設定しました。" };
+  return { ok: true, message: check.nextStationName + "方面への進路を設定しました。" };
 }
 
 function arriveTrain(state, scenario, train) {
