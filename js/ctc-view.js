@@ -35,8 +35,8 @@ function trainPosition(scenario, train) {
   }
   if (train.currentIndex === null) return null;
   let y = trackY(scenario, train.direction);
-  if (scenario.lineType === "single" && train.platform === "loop" && scenario.stations[train.currentIndex].exchange) y += 43;
-  if (scenario.lineType === "double" && train.platform === "loop" && scenario.stations[train.currentIndex].exchange) y += train.direction > 0 ? 28 : -28;
+  if (scenario.lineType === "single" && train.platform === "loop" && scenario.stations[train.currentIndex].exchange) y += 52;
+  if (scenario.lineType === "double" && train.platform === "loop" && scenario.stations[train.currentIndex].exchange) y += train.direction > 0 ? 31 : -31;
   return { x: stationX(train.currentIndex, scenario.stations.length), y: y };
 }
 
@@ -89,8 +89,9 @@ export function renderBoard(scenario, state, svg) {
     parts.push('<text x="' + x + '" y="77" class="station-name">' + esc(station.name) + '</text>');
     parts.push('<text x="' + x + '" y="92" class="station-km">' + station.km.toFixed(1) + ' km</text>');
     if (station.exchange) {
-      parts.push('<rect x="' + (x - 23) + '" y="101" width="46" height="15" rx="7" fill="#e7dfcd" stroke="#d0c4ad"/>');
-      parts.push('<text x="' + x + '" y="111.5" text-anchor="middle" font-size="8" font-weight="700" fill="#786c58">交換駅</text>');
+      const badgeY = scenario.lineType === "single" ? 101 : 263;
+      parts.push('<rect x="' + (x - 23) + '" y="' + badgeY + '" width="46" height="15" rx="7" fill="#e7dfcd" stroke="#d0c4ad"/>');
+      parts.push('<text x="' + x + '" y="' + (badgeY + 10.5) + '" text-anchor="middle" font-size="8" font-weight="700" fill="#786c58">交換駅</text>');
     }
   });
 
