@@ -3,125 +3,172 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="theme-color" content="#f5f5f3">
-  <title>Railway Dispatcher</title>
+  <meta name="theme-color" content="#f6f2e9">
+  <meta name="description" content="実在路線をモデルにしたCTC運行指令シミュレーター">
+  <title>Railway Dispatcher | CTC運行指令</title>
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
-  <div class="app">
+  <div class="app-shell">
     <header class="topbar">
       <div class="brand">
-        <span class="brand-icon">🚦</span>
+        <div class="brand-mark" aria-hidden="true">RD</div>
         <div>
           <div class="brand-title">Railway Dispatcher</div>
-          <div class="brand-subtitle">鉄道運行シミュレーター</div>
+          <div class="brand-subtitle">CTC 運行指令シミュレーター</div>
         </div>
       </div>
-      <div class="topbar-actions">
-        <span id="phaseName" class="phase-badge">建設フェーズ</span>
-        <button id="resetButton" class="button button-small button-muted">リセット</button>
+      <div class="header-status">
+        <div class="clock-panel">
+          <span class="status-label">SIMULATION TIME</span>
+          <strong id="clockDisplay">06:00</strong>
+        </div>
+        <div class="header-divider"></div>
+        <div class="traffic-panel">
+          <span class="status-label">運行中</span>
+          <strong id="runningCount">0 <small>/ 0本</small></strong>
+        </div>
+        <div class="header-divider"></div>
+        <div class="traffic-panel">
+          <span class="status-label">在線区間</span>
+          <strong id="occupiedCount">0</strong>
+        </div>
+      </div>
+      <div class="header-actions">
+        <div class="speed-control" role="group" aria-label="シミュレーション速度">
+          <button type="button" data-speed="1" class="speed-button active">1×</button>
+          <button type="button" data-speed="2" class="speed-button">2×</button>
+          <button type="button" data-speed="4" class="speed-button">4×</button>
+        </div>
+        <button type="button" id="stepButton" class="button button-light">＋1分</button>
+        <button type="button" id="playButton" class="button button-primary">▶ 運転開始</button>
       </div>
     </header>
-    <main class="main-layout">
+
+    <main class="workspace">
       <section class="board-card">
-        <div class="section-heading">
+        <div class="board-heading">
           <div>
-            <div class="eyebrow" id="stageNumber">STAGE 01</div>
-            <h1 id="stageTitle">複線の基本</h1>
-            <p id="stageDescription">上り線と下り線をそれぞれつなぎ、2本の列車を別々の線路で走らせよう。</p>
+            <div class="eyebrow">CENTRALIZED TRAFFIC CONTROL</div>
+            <h1 id="routeTitle">播但線 <span>寺前〜和田山</span></h1>
+            <p id="routeDescription">非電化単線区間・交換設備を使用した列車交換と運行整理</p>
+          </div>
+          <div class="route-selector">
+            <label for="scenarioSelect">運転区間</label>
+            <select id="scenarioSelect">
+              <option value="bantan">播但線｜寺前〜和田山・単線</option>
+              <option value="chuo">中央本線｜高尾〜大月・複線</option>
+            </select>
           </div>
         </div>
-        <div class="board-wrapper">
-          <svg id="trackBoard" viewBox="0 0 840 420" role="img" aria-label="線路配置図"></svg>
+
+        <div class="board-toolbar">
+          <div class="board-toolbar-left">
+            <span class="line-type-badge" id="lineTypeBadge">単線</span>
+            <span id="stationCountLabel">7駅・6閉そく区間</span>
+          </div>
+          <div class="board-toolbar-right">
+            <span class="toolbar-note">列車記号を選択すると運行情報を表示</span>
+            <button type="button" id="resetButton" class="text-button">この区間をリセット</button>
+          </div>
         </div>
-        <div class="board-scroll-note">盤面は横にスクロールできます</div>
-        <div class="legend">
-          <span><i class="legend-line"></i>既設線路</span>
-          <span><i class="legend-line legend-added"></i>追加線路</span>
-          <span><i class="legend-platform"></i>ホーム</span>
-          <span><i class="legend-dot legend-red"></i>停止信号</span>
-          <span><i class="legend-dot legend-green"></i>進行信号</span>
+
+        <div class="diagram-viewport" id="diagramViewport">
+          <svg id="ctcBoard" viewBox="0 0 1120 340" role="img" aria-label="CTC線路配線図"></svg>
         </div>
-        <div id="message" class="message" role="status">線路を敷設して、途切れた区間をつなぎましょう。</div>
-        <div id="trainRouteInfo" class="train-route-info" hidden></div>
-      </section>
-      <aside class="control-column">
-        <section id="buildPanel" class="control-card">
-          <div class="card-heading">
+        <div class="diagram-footer">
+          <div class="legend">
+            <span><i class="legend-track"></i>本線</span>
+            <span><i class="legend-siding"></i>待避・交換線</span>
+            <span><i class="legend-signal red"></i>停止信号</span>
+            <span><i class="legend-signal green"></i>進行信号・進路設定済み</span>
+            <span><i class="legend-train"></i>列車在線</span>
+          </div>
+          <span class="diagram-hint">配線図は横スクロールできます</span>
+        </div>
+
+        <div id="dispatchMessage" class="message-banner" role="status" aria-live="polite">
+          列車を選択し、進路を設定してください。
+        </div>
+
+        <section class="log-section">
+          <div class="subsection-heading">
             <div>
-              <div class="eyebrow">CONSTRUCTION</div>
-              <h2>建設メニュー</h2>
+              <div class="eyebrow">OPERATION LOG</div>
+              <h2>運行記録</h2>
+            </div>
+            <span class="log-caption">最新の操作・運行イベント</span>
+          </div>
+          <ol id="operationLog" class="operation-log">
+            <li><time>06:00</time><span>指令システムを起動しました。</span></li>
+          </ol>
+        </section>
+
+        <div class="data-note">
+          <strong>データについて</strong>
+          <span>駅名・路線の基本構造は実在路線を参考にしています。初期版の構内配線・模擬ダイヤ・所要時間はゲーム用の簡略モデルです。実際の運転取扱いや現行ダイヤを再現するものではありません。</span>
+        </div>
+      </section>
+
+      <aside class="control-column">
+        <section class="control-card dispatch-card">
+          <div class="panel-heading">
+            <div>
+              <div class="eyebrow">TRAIN DISPATCH</div>
+              <h2>運転整理</h2>
+            </div>
+            <span class="live-indicator"><i></i> CTC</span>
+          </div>
+          <div id="selectedTrainPanel" class="selected-train-panel">
+            <div class="empty-selection">
+              <span class="empty-icon">↗</span>
+              <strong>列車を選択してください</strong>
+              <small>配線図または列車一覧から選択できます。</small>
             </div>
           </div>
-          <div class="tool-list">
-            <button class="tool-button active" data-tool="track">
-              <span class="tool-icon">╱</span>
-              <span><strong>線路を敷設</strong><small>2地点を選択して線路を追加</small></span>
-            </button>
-            <button class="tool-button" data-tool="platform">
-              <span class="tool-icon">▤</span>
-              <span><strong>ホームを設置</strong><small>駅に接する線路をタップ。複数設置可能</small></span>
-            </button>
-            <button class="tool-button" data-tool="signal">
-              <span class="tool-icon">🚦</span>
-              <span><strong>信号機を設置</strong><small>線路をタップして設置</small></span>
-            </button>
-            <button class="tool-button" data-tool="erase">
-              <span class="tool-icon">⌫</span>
-              <span><strong>撤去</strong><small>ホーム・追加線路・信号機を削除</small></span>
-            </button>
-          </div>
-          <div class="selected-info">
-            <span>線路敷設の選択地点</span>
-            <strong id="selectedNodeLabel">未選択</strong>
-          </div>
-          <div id="buildStats" class="stats-grid"></div>
-          <div class="stage-rules">
-            <h3>ステージ条件・コスト</h3>
-            <ul id="stageRules"></ul>
-          </div>
-          <button id="sampleLayoutButton" class="button button-secondary button-full">見本の配線を配置</button>
-          <button id="finishBuildButton" class="button button-primary button-full">建設完了・運行フェーズへ</button>
         </section>
-        <section id="operationPanel" class="control-card" hidden>
-          <div class="card-heading">
-            <div><div class="eyebrow">OPERATION</div><h2>運行指令</h2></div>
-            <span class="live-badge">LIVE</span>
+
+        <section class="control-card train-list-card">
+          <div class="panel-heading">
+            <div>
+              <div class="eyebrow">TRAIN MANAGEMENT</div>
+              <h2>列車一覧</h2>
+            </div>
+            <span class="count-badge" id="trainCount">0本</span>
           </div>
-          <p class="panel-description">分岐器と信号機を操作して、列車を安全に運行させよう。</p>
-          <h3 class="subheading">分岐器操作</h3>
-          <div id="switchControls" class="operation-controls"></div>
-          <h3 class="subheading">信号機操作</h3>
-          <div id="signalControls" class="operation-controls"></div>
-          <h3 class="subheading">運行速度</h3>
-          <div class="speed-controls" id="speedControls">
-            <button type="button" class="speed-button" data-simulation-speed="0.5">0.5×</button>
-            <button type="button" class="speed-button active" data-simulation-speed="1">1×</button>
-            <button type="button" class="speed-button" data-simulation-speed="2">2×</button>
-            <button type="button" class="speed-button" data-simulation-speed="4">4×</button>
+          <div class="train-filter-row">
+            <span>模擬運行ダイヤ</span>
+            <span>列車番号順</span>
           </div>
-          <div class="operation-buttons">
-            <button id="runButton" class="button button-primary">▶ 運行開始</button>
-            <button id="stepButton" class="button button-secondary">1ステップ進める</button>
-          </div>
-          <div id="trainStatus" class="train-status"></div>
-          <div id="operationStats" class="operation-stats"></div>
+          <div id="trainList" class="train-list"></div>
         </section>
-        <section id="resultPanel" class="control-card result-card" hidden>
-          <div class="eyebrow">RESULT</div>
-          <h2>運行結果</h2>
-          <div id="resultSummary"></div>
-          <div id="resultMetrics" class="result-metrics"></div>
-          <button id="resultRestartButton" class="button button-primary button-full">同じ配線でもう一度</button>
-          <button id="nextStageButton" class="button button-secondary button-full" hidden>次のステージへ</button>
+
+        <section class="control-card guide-card">
+          <div class="panel-heading">
+            <div>
+              <div class="eyebrow">DISPATCH GUIDE</div>
+              <h2>指令の基本</h2>
+            </div>
+          </div>
+          <ol class="guide-list">
+            <li><b>列車を選択</b><span>運転整理したい列車を選びます。</span></li>
+            <li><b>到着番線を確認</b><span>交換設備のある駅では、本線・待避線を選べます。</span></li>
+            <li><b>進路を設定</b><span>次の閉そく区間が空いていれば信号が進行になります。</span></li>
+            <li><b>運転を進める</b><span>列車の進行と在線状況を確認しながら次の進路を設定します。</span></li>
+          </ol>
+          <div class="future-note">
+            <span class="future-tag">NEXT</span>
+            <div><strong>複々線・複数路線へ拡張予定</strong><small>東海道本線（JR西日本区間）・小田急小田原線などを追加できる構成にしています。</small></div>
+          </div>
         </section>
       </aside>
     </main>
-    <footer class="footer">
+
+    <footer class="app-footer">
       <span>Railway Dispatcher</span>
-      <span id="stageFooterLabel">STAGE 01 : 複線の基本</span>
+      <span>CTC Operation Simulation</span>
     </footer>
   </div>
-  <script type="module" src="js/main.js"></script>
+  <script type="module" src="js/ctc-main.js"></script>
 </body>
 </html>
