@@ -98,7 +98,9 @@ export function renderBoard(scenario, state, svg) {
     directions.forEach(function (direction) {
       const blockId = getBlockId(scenario, i, i + 1);
       const lockId = scenario.lineType === "single" ? blockId : getBlockId(scenario, direction > 0 ? i : i + 1, direction > 0 ? i + 1 : i);
-      const occupied = Boolean(state.blockLocks[lockId]);
+      const lockOwner = state.blockLocks[lockId];
+      const ownerTrain = lockOwner ? state.trains.find(function (train) { return train.id === lockOwner; }) : null;
+      const occupied = Boolean(ownerTrain && (scenario.lineType !== "single" || ownerTrain.direction === direction));
       const y = trackY(scenario, direction);
       const signalX = direction > 0 ? x1 + 21 : x2 - 21;
       const signalY = y + (direction > 0 ? -13 : 13);
