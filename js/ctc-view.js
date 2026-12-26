@@ -58,10 +58,11 @@ export function renderBoard(scenario, state, svg) {
     stations.forEach(function (station, index) {
       if (!station.exchange) return;
       const x = stationX(index, count);
-      const y2 = y + 43;
-      parts.push('<path class="diagram-siding" d="M ' + (x - 24) + ' ' + y + ' L ' + (x - 13) + ' ' + y2 + ' H ' + (x + 13) + ' L ' + (x + 24) + ' ' + y + '"/>');
-      parts.push('<path class="diagram-platform" d="M ' + (x - 8) + ' ' + (y2 + 8) + ' H ' + (x + 8) + '"/>');
-      parts.push('<text x="' + x + '" y="' + (y2 + 21) + '" class="track-label" text-anchor="middle">交換線</text>');
+      const y2 = y + 52;
+      parts.push('<path class="diagram-platform" d="M ' + (x - 34) + ' ' + (y - 12) + ' H ' + (x + 34) + '"/>');
+      parts.push('<path class="diagram-siding" d="M ' + (x - 43) + ' ' + y + ' L ' + (x - 29) + ' ' + y2 + ' H ' + (x + 29) + ' L ' + (x + 43) + ' ' + y + '"/>');
+      parts.push('<path class="diagram-platform" d="M ' + (x - 28) + ' ' + (y2 + 9) + ' H ' + (x + 28) + '"/>');
+      parts.push('<text x="' + x + '" y="' + (y2 + 23) + '" class="track-label" text-anchor="middle">交換線</text>');
     });
   } else {
     const upY = trackY(scenario, -1);
@@ -73,8 +74,10 @@ export function renderBoard(scenario, state, svg) {
     stations.forEach(function (station, index) {
       if (!station.exchange) return;
       const x = stationX(index, count);
-      parts.push('<path class="diagram-siding" d="M ' + (x - 20) + ' ' + (upY - 7) + ' L ' + (x - 11) + ' ' + (upY - 30) + ' H ' + (x + 11) + ' L ' + (x + 20) + ' ' + (upY - 7) + '"/>');
-      parts.push('<path class="diagram-siding" d="M ' + (x - 20) + ' ' + (downY + 7) + ' L ' + (x - 11) + ' ' + (downY + 30) + ' H ' + (x + 11) + ' L ' + (x + 20) + ' ' + (downY + 7) + '"/>');
+      parts.push('<path class="diagram-siding" d="M ' + (x - 39) + ' ' + (upY - 7) + ' L ' + (x - 29) + ' ' + (upY - 31) + ' H ' + (x + 29) + ' L ' + (x + 39) + ' ' + (upY - 7) + '"/>');
+      parts.push('<path class="diagram-platform" d="M ' + (x - 26) + ' ' + (upY - 39) + ' H ' + (x + 26) + '"/>');
+      parts.push('<path class="diagram-siding" d="M ' + (x - 39) + ' ' + (downY + 7) + ' L ' + (x - 29) + ' ' + (downY + 31) + ' H ' + (x + 29) + ' L ' + (x + 39) + ' ' + (downY + 7) + '"/>');
+      parts.push('<path class="diagram-platform" d="M ' + (x - 26) + ' ' + (downY + 39) + ' H ' + (x + 26) + '"/>');
     });
   }
 
@@ -86,8 +89,8 @@ export function renderBoard(scenario, state, svg) {
     parts.push('<text x="' + x + '" y="77" class="station-name">' + esc(station.name) + '</text>');
     parts.push('<text x="' + x + '" y="92" class="station-km">' + station.km.toFixed(1) + ' km</text>');
     if (station.exchange) {
-      parts.push('<rect x="' + (x - 18) + '" y="101" width="36" height="15" rx="7" fill="#e7dfcd" stroke="#d0c4ad"/>');
-      parts.push('<text x="' + x + '" y="111.5" text-anchor="middle" font-size="8" font-weight="700" fill="#786c58">交換設備</text>');
+      parts.push('<rect x="' + (x - 23) + '" y="101" width="46" height="15" rx="7" fill="#e7dfcd" stroke="#d0c4ad"/>');
+      parts.push('<text x="' + x + '" y="111.5" text-anchor="middle" font-size="8" font-weight="700" fill="#786c58">交換駅</text>');
     }
   });
 
@@ -124,9 +127,9 @@ export function renderBoard(scenario, state, svg) {
     const x = Math.max(27, Math.min(1093, position.x));
     const y = position.y - 1;
     parts.push('<g class="train-token ' + cssKind + selected + '" data-train-id="' + esc(train.id) + '" tabindex="0" role="button" aria-label="' + esc(train.number + " " + type.label + " " + statusLabel(train)) + '" transform="translate(' + x + ' ' + y + ')">');
-    parts.push('<rect x="-24" y="-13" width="48" height="26" rx="5"/>');
-    parts.push('<text x="0" y="-3">' + esc(type.short) + '</text>');
-    parts.push('<text x="0" y="7" class="token-number">' + esc(train.number) + '</text>');
+    parts.push('<rect x="-18" y="-10" width="36" height="20" rx="4"/>');
+    parts.push('<text x="0" y="-2.5">' + esc(type.short) + '</text>');
+    parts.push('<text x="0" y="6" class="token-number">' + esc(train.number) + '</text>');
     parts.push('</g>');
   });
 
@@ -165,18 +168,27 @@ export function renderSelectedTrain(scenario, state, container) {
   const nextStation = nextIndex !== null && nextIndex >= 0 && nextIndex < scenario.stations.length ? scenario.stations[nextIndex] : null;
   const check = getRouteCheck(state, scenario, train);
   const selectedClass = train.kind;
-  let platformHtml = '<div class="platform-select"><div class="platform-select-label">次駅の到着番線</div><div class="platform-unavailable">次駅に待避・交換線はありません。</div></div>';
+  let platformHtml = '<div class="platform-select"><div class="platform-select-label">到着番線</div><div class="platform-unavailable">この列車は発車時刻待ちです。</div></div>';
+  if (nextStation && train.status === "station" && !nextStation.exchange) {
+    platformHtml = '<div class="platform-select"><div class="platform-select-label">到着番線</div><div class="platform-unavailable">' + esc(nextStation.name) + ' は通常の本線に進入します。</div></div>';
+  }
   if (nextStation && nextStation.exchange && train.status === "station") {
     platformHtml = '<div class="platform-select"><div class="platform-select-label">' + esc(nextStation.name) + ' の到着番線</div><div class="platform-buttons">' +
       '<button type="button" class="platform-button' + (train.nextPlatform === "main" ? " active" : "") + '" data-platform="main">本線</button>' +
       '<button type="button" class="platform-button' + (train.nextPlatform === "loop" ? " active" : "") + '" data-platform="loop">待避線</button>' +
       '</div></div>';
   }
-  const nextText = nextStation ? nextStation.name + "方面" : "終着";
+  const nextText = nextStation ? nextStation.name : train.status === "arrived" ? "到着済み" : "発車待ち";
   const waitText = train.waitMinutes > 0 ? train.waitMinutes + "分" : "なし";
   const routeMessage = check.ok ? check.message : check.message;
   const routeDisabled = check.ok ? "" : " disabled";
-  const routeButtonText = train.status === "running" ? "走行中" : train.status === "arrived" ? "到着済み" : "進路設定・信号開通";
+  const routeButtonText = train.status === "running" ? "進路設定済み・走行中" : train.status === "arrived" ? "終着駅に到着済み" : "次の駅への進路を設定";
+  let actionHelp = "列車を選択してください。";
+  if (train.status === "station") actionHelp = "到着番線を確認し、「次の駅への進路を設定」を押します。その後、上部の「運転開始」または「＋1分」で列車を進めます。";
+  else if (train.status === "running") actionHelp = "列車は進路設定済みの閉そく区間を走行中です。到着するまで運転を進めてください。";
+  else if (train.status === "dwell") actionHelp = "駅に停車中です。運転を進めると停車時間が経過し、次の進路を設定できるようになります。";
+  else if (train.status === "scheduled") actionHelp = "発車時刻前です。「運転開始」または「＋1分」で発車時刻まで進めてください。";
+  else if (train.status === "arrived") actionHelp = "この列車は終着駅に到着しています。";
   container.innerHTML =
     '<div class="selected-heading"><span class="selected-number">' + esc(train.number) + '</span><span class="kind-chip ' + selectedClass + '">' + esc(type.label) + '</span></div>' +
     '<div class="train-detail-grid">' +
