@@ -182,7 +182,7 @@ export function setRoute(state, scenario, trainId) {
   train.totalDuration = duration;
   train.progress = 0;
   train.status = "running";
-  logEvent(train.number + " " + scenario.stations[train.currentIndex].name + " → " +
+  logEvent(state, train.number + " " + scenario.stations[train.currentIndex].name + " → " +
     scenario.stations[check.nextIndex].name + " の進路を設定。信号進行。", "success");
   return { ok: true, message: check.nextStationName + "方面への進路を設定しました。" };
 }
@@ -204,18 +204,18 @@ function arriveTrain(state, scenario, train) {
   if (train.currentIndex === train.destination) {
     train.status = "arrived";
     train.platform = "main";
-    logEvent(train.number + " が終着駅 " + station.name + " に到着。", "success");
+    logEvent(state, train.number + " が終着駅 " + station.name + " に到着。", "success");
     return;
   }
   if (train.stops.indexOf(train.currentIndex) !== -1) {
     const type = TRAIN_TYPES[train.kind] || TRAIN_TYPES.local;
     train.dwellRemaining = type.dwell;
     train.status = train.dwellRemaining > 0 ? "dwell" : "station";
-    logEvent(train.number + " が" + station.name + "に到着。停車扱い。", "normal");
+    logEvent(state, train.number + " が" + station.name + "に到着。停車扱い。", "normal");
   } else {
     train.dwellRemaining = 0;
     train.status = "station";
-    logEvent(train.number + " が" + station.name + "を通過扱い。次の進路待ち。", "normal");
+    logEvent(state, train.number + " が" + station.name + "を通過扱い。次の進路待ち。", "normal");
   }
 }
 
@@ -234,7 +234,7 @@ export function advanceMinute(state, scenario) {
       if (train.dwellRemaining <= 0) {
         train.dwellRemaining = 0;
         train.status = "station";
-        logEvent(train.number + " が発車可能になりました。", "normal");
+        logEvent(state, train.number + " が発車可能になりました。", "normal");
       }
     } else if (train.status === "station") {
       train.waitMinutes += 1;
@@ -246,7 +246,7 @@ export function advanceMinute(state, scenario) {
   if (allArrived && allScheduledPassed) {
     state.finished = true;
     state.running = false;
-    logEvent("この区間の模擬運行が終了しました。", "success");
+    logEvent(state, "この区間の模擬運行が終了しました。", "success");
   }
 }
 
