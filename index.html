@@ -68,7 +68,7 @@
             <span id="stationCountLabel">7駅・6閉そく区間</span>
           </div>
           <div class="board-toolbar-right">
-            <span class="toolbar-note">列車記号を選択すると運行情報を表示</span>
+            <span class="toolbar-note">列車記号をタップして選択。次の駅までの進路を設定します。</span>
             <button type="button" id="resetButton" class="text-button">この区間をリセット</button>
           </div>
         </div>
@@ -119,6 +119,12 @@
             </div>
             <span class="live-indicator"><i></i> CTC</span>
           </div>
+          <div class="operation-steps" aria-label="操作手順">
+            <div class="operation-step"><b>1</b><span>列車を選ぶ</span></div>
+            <div class="operation-step"><b>2</b><span>番線を確認</span></div>
+            <div class="operation-step"><b>3</b><span>進路を設定</span></div>
+            <div class="operation-step"><b>4</b><span>運転を進める</span></div>
+          </div>
           <div id="selectedTrainPanel" class="selected-train-panel">
             <div class="empty-selection">
               <span class="empty-icon">↗</span>
@@ -151,10 +157,10 @@
             </div>
           </div>
           <ol class="guide-list">
-            <li><b>列車を選択</b><span>運転整理したい列車を選びます。</span></li>
-            <li><b>到着番線を確認</b><span>交換設備のある駅では、本線・待避線を選べます。</span></li>
-            <li><b>進路を設定</b><span>次の閉そく区間が空いていれば信号が進行になります。</span></li>
-            <li><b>運転を進める</b><span>列車の進行と在線状況を確認しながら次の進路を設定します。</span></li>
+            <li><b>列車を選択</b><span>列車一覧または配線図上の列車記号をタップします。</span></li>
+            <li><b>到着番線を確認</b><span>次の駅に交換線がある場合、到着番線を指定します。</span></li>
+            <li><b>進路を設定</b><span>「次の駅への進路を設定」を押すと、区間を確保して信号が進行になります。</span></li>
+            <li><b>運転を進める</b><span>「運転開始」で自動進行、「＋1分」で1分ずつ進行。駅に着くたびに次の進路を設定します。</span></li>
           </ol>
           <div class="future-note">
             <span class="future-tag">NEXT</span>
