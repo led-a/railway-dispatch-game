@@ -200,5 +200,6 @@ export function renderSelectedTrain(scenario, state, container) {
     '<div class="route-next">次駅：<strong>' + esc(nextText) + '</strong></div>' +
     platformHtml +
     '<button type="button" class="route-button" id="routeButton"' + routeDisabled + '>' + routeButtonText + '</button>' +
+    '<div class="route-help">' + esc(actionHelp) + '</div>' +
     '<div class="route-check-message' + (check.ok ? "" : " blocked") + '">' + esc(routeMessage) + '</div>';
 }
