@@ -36,7 +36,7 @@ function trainPosition(scenario, train) {
   if (train.currentIndex === null) return null;
   let y = trackY(scenario, train.direction);
   if (scenario.lineType === "single" && train.platform === "loop" && scenario.stations[train.currentIndex].exchange) y += 43;
-  if (scenario.lineType === "double" && train.platform === "loop" && scenario.stations[train.currentIndex].exchange) y += train.direction > 0 ? -28 : 28;
+  if (scenario.lineType === "double" && train.platform === "loop" && scenario.stations[train.currentIndex].exchange) y += train.direction > 0 ? 28 : -28;
   return { x: stationX(train.currentIndex, scenario.stations.length), y: y };
 }
 
